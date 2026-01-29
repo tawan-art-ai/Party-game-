@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+    <title>Judge The Vibe ⚖️</title>
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;600;900&display=swap" rel="stylesheet">
+    <style>
+        /* (CSS เดิมทั้งหมด ไม่ต้องแก้) */
+        :root {
+            --bg: #09090b;
+            --card: #18181b;
+            --text: #ffffff;
+            --c1: #3b82f6; 
+            --c2: #ec4899; 
+        }
+        body { background: var(--bg); color: var(--text); font-family: 'Kanit', sans-serif; margin: 0; height: 100vh; display: flex; flex-direction: column; overflow: hidden; user-select: none; transition: background 0.5s; }
+        #menuScreen { position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 200; background: var(--bg); padding: 20px; box-sizing: border-box; }
+        .app-title { font-size: 48px; font-weight: 900; margin-bottom: 10px; background: linear-gradient(to right, #fff, #888); -webkit-background-clip: text; -webkit-text-fill-color: transparent; text-transform: uppercase; letter-spacing: -2px; }
+        .mode-grid { display: grid; grid-template-columns: 1fr; gap: 15px; width: 100%; max-width: 380px; max-height: 65vh; overflow-y: auto; padding-bottom: 20px; }
+        .mode-card { position: relative; overflow: hidden; background: #27272a; border-radius: 20px; padding: 25px; cursor: pointer; transition: transform 0.2s; border: 1px solid #3f3f46; display: flex; align-items: center; justify-content: space-between; }
+        .mode-card:active { transform: scale(0.96); }
+        .mode-bg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; opacity: 0.1; background-size: cover; background-position: center; transition: opacity 0.3s; }
+        .mode-card:hover .mode-bg { opacity: 0.2; }
+        .mode-info { z-index: 2; }
+        .mode-title { font-size: 24px; font-weight: 800; margin: 0; line-height: 1; color: white;}
+        .mode-sub { font-size: 14px; color: #a1a1aa; margin-top: 5px; }
+        .mode-icon { font-size: 32px; z-index: 2; }
+        .theme-flirt { border-left: 5px solid #ec4899; }
+        .theme-simp { border-left: 5px solid #f59e0b; }
+        .theme-jealous { border-left: 5px solid #ef4444; }
+        .theme-breakup { border-left: 5px solid #8b5cf6; }
+        #gameScreen { display: none; flex: 1; flex-direction: column; align-items: center; justify-content: center; position: relative; }
+        .nav-bar { position: absolute; top: 0; left: 0; width: 100%; padding: 20px; display: flex; justify-content: space-between; align-items: center; z-index: 10; }
+        .back-btn { font-size: 28px; color: #71717a; text-decoration: none; cursor: pointer; }
+        .mode-badge { font-size: 14px; background: #27272a; padding: 6px 16px; border-radius: 30px; color: white; font-weight: bold; text-transform: uppercase; border: 1px solid #3f3f46; }
+        .card-container { width: 85%; max-width: 360px; height: 380px; perspective: 1000px; margin-bottom: 40px; position: relative; }
+        .card { width: 100%; height: 100%; background: var(--card); border-radius: 30px; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 30px; box-sizing: border-box; border: 1px solid #3f3f46; position: absolute; top: 0; left: 0; will-change: transform, opacity; }
+        .emoji-big { font-size: 80px; margin-bottom: 25px; animation: bounce 2s infinite; }
+        .question-text { font-size: 24px; font-weight: 800; line-height: 1.4; color: white; }
+        .btn-group { display: flex; gap: 15px; width: 85%; max-width: 360px; }
+        .btn-vote { flex: 1; padding: 20px 10px; border-radius: 20px; border: none; font-size: 18px; font-weight: 800; color: white; cursor: pointer; transition: transform 0.1s, filter 0.2s; position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.3); }
+        .btn-vote:active { transform: scale(0.95); filter: brightness(0.9); }
+        .btn-left { background: var(--c1); }
+        .btn-right { background: var(--c2); }
+        #verdictOverlay { position: absolute; top:0; left:0; width:100%; height:100%; background: rgba(0,0,0,0.9); z-index: 100; display: none; flex-direction: column; align-items: center; justify-content: center; opacity: 0; transition: opacity 0.2s; backdrop-filter: blur(5px); }
+        #verdictOverlay.show { opacity: 1; }
+        .verdict-card { background: #18181b; padding: 30px; border-radius: 25px; width: 80%; max-width: 320px; text-align: center; border: 1px solid #3f3f46; transform: scale(0.9); transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+        #verdictOverlay.show .verdict-card { transform: scale(1); }
+        .bar-wrapper { width: 100%; height: 24px; background: #27272a; border-radius: 12px; margin: 20px 0; overflow: hidden; display: flex; position: relative; }
+        .bar-L { height: 100%; background: var(--c1); display: flex; align-items: center; justify-content: flex-start; padding-left: 10px; font-size: 12px; font-weight: bold; transition: width 1s ease-out;}
+        .bar-R { height: 100%; background: var(--c2); display: flex; align-items: center; justify-content: flex-end; padding-right: 10px; font-size: 12px; font-weight: bold; transition: width 1s ease-out;}
+        .next-btn { background: white; color: black; border: none; padding: 12px 35px; border-radius: 30px; font-weight: 800; font-size: 16px; cursor: pointer; margin-top: 20px; box-shadow: 0 0 20px rgba(255,255,255,0.2); }
+        @keyframes bounce { 0%, 100% {transform: translateY(0);} 50% {transform: translateY(-10px);} }
+        .fly-in { animation: flyIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+        @keyframes flyIn { from { transform: translateY(100px) scale(0.8); opacity: 0; } to { transform: translateY(0) scale(1); opacity: 1; } }
+    </style>
+</head>
+<body>
+
+    <div id="menuScreen">
+        <h1 class="app-title">JUDGE<br>THE VIBE</h1>
+        <p style="color:#71717a; margin-top:-10px; margin-bottom:30px;">ตัดสินสถานการณ์วงเหล้า</p>
+<a href="index.html" style="position:fixed; top:20px; left:20px; color:white; text-decoration:none; font-size:24px; z-index:10;">⬅</a>
+        <div class="mode-grid">
+            <div class="mode-card theme-flirt" onclick="startGame('FLIRT')">
+                <div class="mode-info">
+                    <h3 class="mode-title">เพื่อน vs มีใจ</h3>
+                    <div class="mode-sub">คิดแค่เพื่อน หรืออ่อยเนียนๆ?</div>
+                </div>
+                <div class="mode-icon">🥰</div>
+            </div>
+
+            <div class="mode-card theme-simp" onclick="startGame('SIMP')">
+                <div class="mode-info">
+                    <h3 class="mode-title">ปกติ vs อาหวัง</h3>
+                    <div class="mode-sub">ใจดีจริง หรือทำดีหวังผล?</div>
+                </div>
+                <div class="mode-icon">🐶</div>
+            </div>
+
+            <div class="mode-card theme-jealous" onclick="startGame('JEALOUS')">
+                <div class="mode-info">
+                    <h3 class="mode-title">หึง vs ไม่หึง</h3>
+                    <div class="mode-sub">เรื่องแค่นี้ หึงได้ไหม?</div>
+                </div>
+                <div class="mode-icon">🤬</div>
+            </div>
+
+            <div class="mode-card theme-breakup" onclick="startGame('BREAKUP')">
+                <div class="mode-info">
+                    <h3 class="mode-title">เลิก vs ไปต่อ</h3>
+                    <div class="mode-sub">เจอแบบนี้ ทนไหวหรือพอแค่นี้?</div>
+                </div>
+                <div class="mode-icon">💔</div>
+            </div>
+        </div>
+    </div>
+
+    <div id="gameScreen">
+        <div class="nav-bar">
+            <div class="back-btn" onclick="location.reload()">✖</div>
+            <div class="mode-badge" id="modeBadge">MODE</div>
+        </div>
+
+        <div class="card-container" id="cardContainer">
+            </div>
+
+        <div class="btn-group">
+            <button class="btn-vote btn-left" onclick="vote('LEFT')">
+                <span style="font-size:24px; margin-bottom:5px;" id="iconL"></span>
+                <span id="textL">Text 1</span>
+            </button>
+            <button class="btn-vote btn-right" onclick="vote('RIGHT')">
+                <span style="font-size:24px; margin-bottom:5px;" id="iconR"></span>
+                <span id="textR">Text 2</span>
+            </button>
+        </div>
+    </div>
+
+    <div id="verdictOverlay">
+        <div class="verdict-card">
+            <h4 style="color:#71717a; margin:0; text-transform:uppercase;">Result</h4>
+            <h1 id="verdictTitle" style="font-size:36px; margin:10px 0; color:white;">...</h1>
+            
+            <div class="bar-wrapper">
+                <div class="bar-L" id="barL"></div>
+                <div class="bar-R" id="barR"></div>
+            </div>
+            
+            <div style="display:flex; justify-content:space-between; font-size:14px; color:#a1a1aa;">
+                <span id="resL">...</span>
+                <span id="resR">...</span>
+            </div>
+
+            <button class="next-btn" onclick="nextRound()">ข้อต่อไป ➝</button>
+        </div>
+    </div>
+
+    <script>
+        /* --- CONFIG & DATA (UPDATED) --- */
+        let currentMode = "";
+        let currentPool = [];
+        let currentIndex = 0;
+
+        const modes = {
+            FLIRT: {
+                title: "เพื่อน vs มีใจ",
+                c1: "#3b82f6", c2: "#ec4899", // ฟ้า vs ชมพู
+                btnL: "เพื่อนแหละ", btnR: "มีใจชัวร์",
+                iconL: "🤷‍♂️", iconR: "🥰",
+                questions: [
+                    "กดหัวใจสตอรี่ไอจี 'ทุกอัน' ไม่เคยพลาด", "ทักมาถามว่า 'ทำไรอยู่' ตอน 4 ทุ่ม", "ส่งเพลงรักมาให้ฟัง บอกว่า 'เพลงนี้เพราะดี'",
+                    "ขุดรูปเก่าในเฟซเมื่อ 3 ปีที่แล้วมากดไลก์", "ตั้ง Close Friend ในไอจีแค่ไม่กี่คน (มีเราด้วย)", "ตอบแชทไวมาก ทักปุ๊บตอบปั๊บ",
+                    "ชวนเล่นเกมด้วยกันทุกคืน (แค่ 2 คน)", "แคปหน้าจอแชทที่คุยกันไปลงสตอรี่", "ส่งมีมตลกๆ มาให้ดูวันละ 10 อัน",
+                    "ทักมา HBD คนแรกตอนเที่ยงคืนเป๊ะ", "วีดีโอคอลมาหา แทนที่จะพิมพ์แชท", "แชร์โลเคชั่นให้ดูว่าอยู่ที่ไหน โดยไม่ได้ถาม",
+                    "ส่งรูปตัวเองตอนเพิ่งตื่นนอนมาให้ดู", "ทักมาบ่นเรื่องแฟนเก่าให้ฟังทุกวัน", "ส่งสติ๊กเกอร์ 'ฝันดี' หรือ 'กอดๆ' ทุกคืน",
+                    "ชวนไปกินเหล้าที่ห้อง 2 ต่อ 2", "เอาเสื้อคลุมมาให้ใส่ตอนหนาว", "จำวันเกิดพ่อแม่เราได้",
+                    "ชอบมาลูบหัว/ยีผมเล่น", "มองหน้าเรานานๆ พอสบตาก็หลบ", "ชอบชวนไปกินข้าวร้านบรรยากาศดีๆ", 
+                    "สังเกตเห็นว่าเราตัดผม/เปลี่ยนสีเล็บ", "ชอบถามสเปคเราแบบเนียนๆ", "แกล้งแย่งกินน้ำหลอดเดียวกัน",
+                    "เอาคางมาเกยไหล่ตอนเมา", "ขอให้เราช่วยเลือกน้ำหอมให้", "แท็กชื่อเราในโพสต์ดูดวงความรัก",
+                    "ชอบส่งรีวิวร้านอาหารมาแล้วบอกว่า 'น่าไปเนอะ'", "อาสาไปรับไปส่งทั้งที่บ้านคนละทาง","ชวนไปดูหนังผีแล้วแกล้งกลัวมาจับแขน",
+                    "ให้เราตั้งชื่อเพลย์ลิสต์เพลงใน Spotify ให้",
+                    "ทักมาว่าฝันถึงแกด้วยเมื่อคืน",
+                    "แกล้งถ่ายรูปเราตอนเผลอแล้วส่งมาให้ดู",
+                    "ชวนไปเดิน IKEA ทั้งที่ไม่ได้ซื้ออะไร",
+                    "ยอมกินของที่เรากินเหลือ",
+                    "บ่นว่าเมื่อไหร่จะมีแฟนแล้วมองหน้าเรา",
+                    "ทักมาปรึกษาเรื่องซื้อเสื้อผ้าพร้อมส่งรูปตอนลองชุดมาให้ดู",
+                    "ชอบเอาศอกมาท้าวไหล่หรือท้าวหัวเรา",
+                    "มาเมนต์โพสต์เราทุกโพสต์ภายใน 1 นาที",
+                    "เวลาไปเที่ยวซื้อของฝากมาให้เราคนเดียว",
+                    "จำได้ว่าเราชอบกินก๋วยเตี๋ยวไม่ใส่ผัก",
+                    "เปลี่ยนสรรพนามแทนตัวเองให้ดูมุ้งมิ้งขึ้น",
+                    "ชวนไปวิ่งสวนรถไฟตอนเย็นกันสองคน",
+                    "เอาหน้าเข้ามาใกล้ๆ เพื่อดูรอยสิวหรือแผลบนหน้า",
+                    "ชอบแตะเนื้อต้องตัวเวลาขำ",
+                    "แชร์โพสต์เศร้าๆ แล้วตั้ง caption หมายถึงเรา",
+                    "ถามว่าเสาร์อาทิตย์นี้ว่างไหมจองคิวล่วงหน้า",
+                    "โทรไลน์มาหาแล้วบอกว่ามือลั่นแต่ชวนคุยต่อยาว",
+                    "ให้กุญแจสำรองห้องบอกว่าเผื่อฉุกเฉิน",
+                    "ทักมาบอกว่า 'ฝันดี' ทุกคืนทั้งที่ไม่ได้คุยอะไรกัน",
+        "ชวนไปดูหนังกัน 2 ต่อ 2 ในวันเกิดของเขา",
+        "ยอมขับรถอ้อมเมือง 1 ชม. เพื่อมาส่งเราที่บ้าน",
+        "จำได้แม้กระทั่งว่าเราไม่กินผักชีในก๋วยเตี๋ยว",
+        "ลูบหัวเราตอนที่เรากำลังเศร้า",
+        "ชอบถ่ายรูปเราเผลอๆ แล้วเอาไปลงสตอรี่",
+        "ทักมาบ่นว่า 'เหงาจัง' ตอนเที่ยงคืน",
+        "แกล้งแย่งของกินจากมือเราบ่อยๆ",
+        "เรียกเราด้วยชื่อเล่นที่มีแค่เขาเรียกคนเดียว",
+        "ชอบมาปรึกษาเรื่องสเปค ซึ่งดันตรงกับเราเป๊ะ",
+        "เมาแล้วโทรหาเราเป็นคนแรก",
+        "ยอมรอเราทำธุระนาน 3 ชม. โดยไม่บ่น",
+        "ให้เรายืมเสื้อกันหนาวใส่ แล้วบอกไม่ต้องรีบคืน",
+        "เดินข้างถนนแล้วชอบดึงเราเข้าด้านใน",
+        "ส่งเพลงรักมาให้ฟังแล้วถามว่า 'เพราะดีนะว่าไหม?'",
+        "เวลาอยู่กันหลายคน เขาจะชอบมองมาสบตาเราบ่อยที่สุด",
+        "อาสาไปส่งที่สนามบินตอนตี 3",
+        "ซื้อของฝากมาให้เราคนเดียวในกลุ่มเพื่อน",
+        "แกล้งบอกว่า 'ถ้าไม่มีใครเอา เดี๋ยวเราเอาเอง'",
+        "แอดเฟรนด์พ่อแม่หรือพี่น้องของเรา",
+        "ชอบทักมาถามว่า 'ถึงบ้านหรือยัง?' ทุกครั้งที่แยกกัน",
+        "จำวันเกิดเราได้แม่นกว่าวันเกิดตัวเอง",
+        "มานั่งเฝ้าเราอ่านหนังสือทั้งที่เขาก็ไม่ได้มีสอบ",
+        "ชอบเล่นมุก 'เป็นแฟนกันไหม' แล้วขำตบท้าย",
+        "ยอมให้เราเช็คโทรศัพท์หรือรหัสผ่านหน้าจอ",
+        "บอกความลับที่เขาไม่เคยบอกเพื่อนคนไหนเลย",
+        "สั่งน้ำแก้วเดียวกันแล้วใช้หลอดร่วมกัน",
+        "ชอบทักมาขอรูปเราไปไว้ดูตอนทำงาน",
+        "อาสาซ่อมคอม/แก้ปัญหาชีวิตให้ตลอด 24 ชม.",
+        "ชอบชมเราว่า 'วันนี้ดูดีนะ' ทุกครั้งที่เจอ",
+        "เวลาเราหายไปนานๆ เขาจะทักตามเป็นคนแรก",
+        "ชอบทำตัวสนิทกับสัตว์เลี้ยงของเรา",
+        "ชวนเราไปทำงานอดิเรกที่เขารู้ว่าเราชอบ",
+        "ยอมเปลี่ยนสไตล์การแต่งตัวตามที่เราเคยชม",
+        "แอบจองตั๋วคอนเสิร์ตวงที่เราชอบมาเซอร์ไพรส์",
+        "ชอบเอาหน้ามาใกล้ๆ ตอนคุยกัน",
+        "มาแสดงความยินดีกับเราเป็นคนแรกในทุกเรื่อง",
+        "ชอบแซวเรากับคนอื่นเพื่อดูอาการหึง",
+        "อาสาถือน้ำ/ถือกระเป๋าให้เวลาเดินห้าง",
+        "แกล้งทำเป็นงอนเพื่อให้เราง้อ",
+        "ให้เราเป็นคนแรกที่ได้เห็นรูปโปรไฟล์ใหม่ก่อนลงจริง",
+        "ชอบโทรมาปลุกตอนเช้าทุกวัน",
+        "อาสาสอนการบ้าน/สอนงานในเรื่องที่ยากๆ",
+        "ชอบจับมือเราเพื่อวัดขนาดมือว่า 'มือเราเล็กจัง'",
+        "เวลาเรามีปัญหา เขาจะเข้าข้างเราเสมอแม้เราจะผิด",
+        "ชวนไปเดินงานวัดหรืออีเวนต์ที่ดูเป็นเดท",
+        "ชอบส่งรูปหน้าสดหรือรูปตลกๆ ของตัวเองมาให้",
+        "แอบถ่ายคลิปเราตอนหัวเราะไว้ดูเล่น",
+        "บอกว่า 'อยู่กับเราแล้วสบายใจที่สุดเลย'",
+        "ให้เราเลือกเมนูอาหารให้เขาทุกมื้อ"
+                    
+                ]
+            },
+            SIMP: {
+                title: "ปกติ vs อาหวัง",
+                c1: "#10b981", c2: "#f59e0b", // เขียว vs ส้ม
+                btnL: "คนดีปกติ", btnR: "อาหวัง (หวังผล)",
+                iconL: "✅", iconR: "🐶",
+                questions: [
+                    "หัวหน้าทักมาถามไถ่สารทุกข์สุกดิบช่วงวันหยุด",
+        "เพื่อนเก่าที่ไม่ได้คุย 10 ปี ทักมาชวนกินข้าว",
+        "รุ่นพี่อาสาติวให้ฟรีๆ ที่ห้องพัก",
+        "คนรู้จักให้ยืมเงินหลักแสนโดยไม่คิดดอกเบี้ย",
+        "พนักงานขายชมเราไม่หยุดว่า 'ใส่ชุดนี้แล้วสวยมาก'",
+        "เพื่อนอาสาทำการบ้านให้ทุกชิ้น",
+        "คนที่เพิ่งจีบกัน 1 อาทิตย์ ซื้อ iPhone ตัวท็อปให้",
+        "แม่แฟนทำกับข้าวมาส่งให้ถึงที่ทำงานทุกวัน",
+        "เพื่อนบ้านอาสามาล้างรถให้เราฟรีๆ",
+        "เพื่อนร่วมงานอาสาทำโอทีแทนเราโดยไม่ขอค่าจ้าง",
+        "คนแปลกหน้าเลี้ยงเหล้าเราทั้งโต๊ะ",
+        "เพื่อนมาชวนทำธุรกิจที่ 'รายได้หลักแสนต่อเดือน'",
+        "แฟนเก่าทักมาบอกว่า 'ยังหวังดีเสมอ' ตอนเรามีเงิน",
+        "รุ่นน้องอาสาขับรถไปส่งต่างจังหวัดฟรี",
+        "เพื่อนชอบมาชมเราต่อหน้าคนเยอะๆ",
+        "คนที่ไม่ชอบหน้ากัน อยู่ดีๆ ก็เอาขนมมาฝาก",
+        "คนที่จีบเรา อาสาจ่ายหนี้ให้ทั้งหมด",
+        "เพื่อนขอมานอนค้างบ้านเพราะ 'เหงา'",
+        "มีคนมาเสนอให้เราไปทำงานตำแหน่งสูงๆ ทั้งที่ประสบการณ์น้อย",
+        "เพื่อนอาสาดูแลสัตว์เลี้ยงให้ช่วงเราไม่อยู่ 1 เดือน",
+        "คนรู้จักแนะนำหุ้นเด็ดที่ 'กำไรแน่นอน 100%'",
+        "แฟนใหม่ขอจดทะเบียนสมรสหลังจากคบกัน 1 เดือน",
+        "เพื่อนขอยืมชื่อเราไปเปิดบัญชี/ออกรถ",
+        "รุ่นพี่มาชวนไป 'ฟังโปรเจกต์เปลี่ยนโลก'",
+        "คนที่เคยแกล้งเรา อยู่ดีๆ มาขอโทษและขอเป็นเพื่อนสนิท",
+        "เพื่อนมาชวนไปเที่ยวต่างประเทศฟรี โดยเขาออกให้หมด",
+        "คนรู้จักขอถ่ายรูปคู่กับเราไปลงเพจขายของ",
+        "มีคนมาจ้างเราเป็นพรีเซนเตอร์ ทั้งที่เราไม่ใช่เน็ตไอดอล",
+        "เพื่อนอาสาสอนเทรดคริปโตให้ 'แบบตัวต่อตัว'",
+        "คนในที่ทำงานชอบมาเล่าความลับของคนอื่นให้เราฟัง",
+        "มีคนมาชมว่าเรา 'มีบุญวาสนา' แล้วชวนไปทำบุญ",
+        "เพื่อนอาสาซักผ้า/ทำความสะอาดห้องให้",
+        "แฟนเก่ามาขอคืนดีตอนเขากำลังจะโดนฟ้องล้มละลาย",
+        "เพื่อนร่วมงานชอบเอาความดีความชอบมายกให้เรา",
+        "คนที่เพิ่งรู้จักขอดูเลขบัตรประชาชนเพื่อ 'เช็คดวง'",
+        "มีคนมาเสนอขายสินค้าที่ 'ถูกกว่าท้องตลาด 80%'",
+        "เพื่อนมาชวนลงขันเปิดร้านอาหารทั้งที่เราไม่มีความรู้",
+        "รุ่นน้องมาขอให้เราช่วยเซ็นรับรองการทำงานให้",
+        "คนรู้จักมาขออาศัยอยู่ด้วยชั่วคราว (แต่ไม่มีกำหนดออก)",
+        "มีคนมาชวนไปสัมมนา 'พัฒนาบุคลิกภาพ' ฟรี",
+        "เพื่อนมาขอยืมเครดิตบูโรเราไปกู้เงิน",
+        "คนที่จีบเราชอบพูดเรื่อง 'การสร้างครอบครัว' ตั้งแต่วันแรก",
+        "มีคนมาเสนอช่วยเคลียร์คดีความให้โดยไม่ต้องใช้ทนาย",
+        "เพื่อนร่วมงานชอบเอางานมาให้เราทำแล้วบอกว่า 'เชื่อมือเราที่สุด'",
+        "คนรู้จักมาขอให้เราช่วยรีวิวสินค้าที่ดูอันตราย",
+        "มีคนมาเสนอ 'สิทธิพิเศษ' ให้เรามากกว่าคนอื่นในกลุ่ม",
+        "เพื่อนมาปรึกษาเรื่องที่บ้านมีปัญหา แล้วจบด้วยการขอยืมเงิน",
+        "คนที่เคยโกงเรา ทักมาชวนลงทุนใหม่เพื่อ 'คืนทุนเก่า'",
+        "แฟนใหม่ขอเปลี่ยนชื่อผู้รับผลประโยชน์ประกันชีวิตเป็นเขา",
+        "เพื่อนอาสาเก็บความลับเรื่องชู้สาวของเราไว้ให้ (แต่ขอค่าปิดปาก)"
+                ]
+            },
+            JEALOUS: {
+                title: "หึง vs ไม่หึง",
+                c1: "#71717a", c2: "#ef4444", // เทา vs แดง
+                btnL: "เฉยๆ ดิ", btnR: "หึงดิวะ!",
+                iconL: "😐", iconR: "🤬",
+                questions: [
+                    "แฟนไปกด Like รูปเซ็กซี่ของเน็ตไอดอล",
+        "แฟนมี 'เพื่อนสนิท' ต่างเพศที่คบกันมานานกว่าเรา",
+        "แฟนไปกินข้าว 2 ต่อ 2 กับเพื่อนร่วมงานต่างเพศ",
+        "แฟนยังเก็บรูปคู่กับแฟนเก่าไว้ในมือถือ",
+        "แฟนคุยแชทกับคนอื่นแต่ลบประวัติการคุย",
+        "แฟนกลับบ้านดึกโดยไม่บอกว่าไปไหน",
+        "แฟนไปปาร์ตี้ที่มีแต่คนหน้าตาดีและมีเหล้า",
+        "แฟนรับสายแฟนเก่าที่โทรมาปรึกษาปัญหาชีวิต",
+        "แฟนชมดาราชาย/หญิงคนนึงว่า 'หล่อ/สวยจนน่าจัด'",
+        "แฟนชอบพูดถึงเรื่องประทับใจที่เคยทำกับแฟนเก่า",
+        "แฟนมีรหัสผ่านเข้ามือถือเรา แต่เราไม่มีของเขา",
+        "แฟนแอบไปดูหนังเรื่องที่เราอยากดู กับคนอื่น",
+        "แฟนใส่เสื้อผ้าเซ็กซี่มากเวลาไปเที่ยวกับเพื่อน",
+        "แฟนไปออกทริปค้างคืนกับกลุ่มเพื่อนที่มีเพศตรงข้าม",
+        "แฟนมีเพื่อนที่ชอบมาสกินชิพ (ถึงเนื้อถึงตัว) บ่อยๆ",
+        "แฟนยอมให้คนอื่นซ้อนท้ายมอเตอร์ไซค์โดยไม่บอกเรา",
+        "แฟนไปคอมเมนต์เต๊าะดาราในเฟซบุ๊ก",
+        "แฟนตั้งรหัสผ่านเป็นวันเกิดแฟนเก่า",
+        "แฟนคุยโทรศัพท์กับเพื่อนสนิทนานหลายชั่วโมงทุกวัน",
+        "แฟนได้รับของขวัญราคาแพงจาก 'คนคุยเก่า'",
+        "แฟนไปรับ-ส่งเพื่อนร่วมงานทุกวันเพราะทางผ่าน",
+        "แฟนชอบกด Love สตอรี่ของคนที่เราไม่ชอบ",
+        "แฟนยังไปกินข้าวกับครอบครัวแฟนเก่าอยู่",
+        "แฟนแอบเข้าแอพหาคู่เพื่อ 'หาเพื่อนคุย'",
+        "แฟนไม่ยอมลงรูปคู่กับเราในโซเชียลเลย",
+        "แฟนไปเต้นนัวเนียกับคนอื่นในผับ",
+        "แฟนทำตัวเหมือนโสดเวลาอยู่หน้าคนแปลกหน้า",
+        "แฟนให้คนอื่นยืมเสื้อหนาวใส่",
+        "แฟนคุยเรื่องทะลึ่งกับกลุ่มเพื่อนที่มีเพศตรงข้าม",
+        "แฟนแอบไปส่งแฟนเก่าที่บ้านเพราะเห็นว่าดึกแล้ว",
+        "แฟนเก็บของขวัญที่แฟนเก่าเคยให้ไว้อย่างดี",
+        "แฟนชอบเปรียบเทียบเรากับแฟนเก่า",
+        "แฟนแอบไปทำกิจกรรมที่เราเคยห้าม",
+        "แฟนลบ Tag รูปที่เราแท็กไปหา",
+        "แฟนมีเพื่อนสนิทต่างเพศที่ 'นอนเตียงเดียวกันได้'",
+        "แฟนไปฟอลโลว์แอพ 18+ หรือ OnlyFans",
+        "แฟนโกหกว่าอยู่บ้านแต่จริงๆ ออกไปข้างนอก",
+        "แฟนไปสมัครเรียนคอร์สเดียวกับคนที่เป็นกิ๊กเก่า",
+        "แฟนยอมให้คนอื่นลูบหัวหรือจับมือ (แบบเพื่อน)",
+        "แฟนชอบเอาเรื่องบนเตียงของเราไปเล่าให้เพื่อนฟัง",
+        "แฟนแอบไปเที่ยวบาร์โฮส/อาบอบนวด",
+        "แฟนรับงานพริตตี้/นายแบบที่ต้องถึงเนื้อถึงตัว",
+        "แฟนตั้งชื่อเล่นในแชทกับเพื่อนเป็นชื่อมุ้งมิ้ง",
+        "แฟนชอบไปไหนมาไหนกับคนที่เราเคยบอกว่า 'เราไม่ไว้ใจ'",
+        "แฟนไปตอบสตอรี่แฟนเก่าว่า 'คิดถึงเหมือนกัน'",
+        "แฟนมีแอพ Tinder ในเครื่องเพื่อ 'ปัดเล่นๆ'",
+        "แฟนยอมให้คนอื่นหอมแก้มในงานปาร์ตี้ (แบบฝรั่ง)",
+        "แฟนชอบหายไปช่วงกลางคืนติดต่อไม่ได้",
+        "แฟนให้เบอร์โทรศัพท์กับคนแปลกหน้าที่มาขอ",
+        "แฟนแอบนัดเจอคนคุยเก่าเพื่อ 'เคลียร์ใจ'"
+                ]
+            },
+            BREAKUP: {
+                title: "เลิก vs ไปต่อ",
+                c1: "#ef4444", c2: "#8b5cf6", // แดง vs ม่วง
+                btnL: "เลิก! พอ!", btnR: "ทนไหว ไปต่อ",
+                iconL: "👋", iconR: "💪",
+                questions: [
+                    "จับได้ว่าแฟนแอบมีชู้ครั้งที่ 1 (เขาสัญญาว่าจะไม่ทำอีก)",
+        "แฟนติดการพนันจนหมดตัวและเริ่มมายืมเงินเรา",
+        "แฟนทำร้ายร่างกายเรา 1 ครั้งเพราะอารมณ์ชั่ววูบ",
+        "แฟนไม่ยอมทำงานและให้เราเลี้ยงมา 2 ปีแล้ว",
+        "แฟนลืมวันครบรอบสำคัญทุกครั้งตลอด 5 ปี",
+        "พ่อแม่แฟนไม่ชอบเราและด่าเราทุกครั้งที่เจอ",
+        "แฟนบอกว่า 'ไม่อยากมีลูก' แต่เราอยากมีมาก",
+        "แฟนชอบโกหกเรื่องเล็กๆ น้อยๆ ทุกวันจนเชื่ออะไรไม่ได้",
+        "แฟนติดยาเสพติดแต่กำลังพยายามเลิก",
+        "แฟนไม่มีเซ็กส์กับเรามาเกิน 1 ปีแล้ว",
+        "แฟนชอบดูถูกอาชีพและรายได้ของเรา",
+        "แฟนมีลูกติดที่นิสัยก้าวร้าวมาก",
+        "แฟนชอบทำให้อับอายต่อหน้าเพื่อนหรือสังคม",
+        "แฟนเป็นหนี้นอกระบบหลักล้านโดยที่เราไม่รู้ตัว",
+        "แฟนไม่เคยปกป้องเราเลยเวลาคนในครอบครัวเขาว่าเรา",
+        "แฟนบอกว่า 'ขอมีโลก 2 ใบ' จะได้ไหม?",
+        "แฟนขี้หึงจัดจนเราห้ามไปไหนมาไหนคนเดียว",
+        "แฟนติดเหล้าหนักมากจนเสียการเสียงาน",
+        "แฟนไม่เคยมาหาเราเลยตอนที่เราป่วยหนัก",
+        "แฟนชอบเอาเราไปเปรียบเทียบกับคนที่ดีกว่าเสมอ",
+        "แฟนแอบคุยเสียวกับคนในอินเทอร์เน็ต",
+        "แฟนชอบเงียบใส่ (Silent Treatment) เป็นอาทิตย์เวลาโกรธ",
+        "แฟนบอกว่า 'หมดรักแล้ว' แต่ไม่อยากเลิกเพราะสงสาร",
+        "แฟนบังคับให้เราเปลี่ยนศาสนาหรือความเชื่อตามเขา",
+        "แฟนชอบใช้จ่ายฟุ่มเฟือยจนเราต้องแบกภาระคนเดียว",
+        "แฟนมีนิสัยเจ้าชู้เงียบๆ ที่คนทั้งเมืองรู้ยกเว้นเรา",
+        "แฟนปฏิเสธการแต่งงานหลังจากคบกันมา 10 ปี",
+        "แฟนขโมยเงินเราไปเปย์คนอื่น",
+        "แฟนไม่เคยสนับสนุนความฝันของเราเลย",
+        "แฟนชอบดุด่าเราด้วยคำหยาบคายเวลาโกรธ",
+        "แฟนมีความลับเยอะมากจนเราไม่รู้อะไรเกี่ยวกับเขาเลย",
+        "แฟนชอบมาแย่งเงินเดือนเราไปใช้ส่วนตัว",
+        "แฟนไม่เคยให้เราเข้าบ้านหรือเจอพ่อแม่เขาเลย",
+        "แฟนติดเพื่อนมากกว่าแฟน (เพื่อนชวนปุ๊บทิ้งเราปั๊บ)",
+        "แฟนมีกลิ่นตัวหรือสุขอนามัยที่แย่มากและไม่ยอมแก้",
+        "แฟนมีความคิดทางการเมืองที่ต่างกับเราสุดขั้ว",
+        "แฟนชอบโพสต์ด่าเราลงโซเชียลแบบอ้อมๆ",
+        "แฟนแอบเอาความลับที่แย่ที่สุดของเราไปบอกคนอื่น",
+        "แฟนทำลายข้าวของในบ้านเวลาทะเลาะกัน",
+        "แฟนชอบเช็ค GPS และเช็คโทรศัพท์เราตลอดเวลา",
+        "แฟนไม่อยากจดทะเบียนสมรสเพราะกลัวเรื่องทรัพย์สิน",
+        "แฟนเป็นคนเฉื่อยชามากจนชีวิตไม่มีความก้าวหน้าเลย",
+        "แฟนชอบวิจารณ์รูปร่างเราจนเราเสียความมั่นใจ",
+        "แฟนแอบไปมีลูกกับคนอื่นแต่บอกว่า 'พลาด'",
+        "แฟนชอบทวงบุญคุณทุกอย่างที่เคยทำให้",
+        "แฟนบังคับให้เราลาออกจากงานมาเป็นแม่บ้าน",
+        "แฟนไม่ชอบอาบน้ำและแปรงฟันก่อนนอน",
+        "แฟนชอบสั่งให้เราทำตามความต้องการของเขาฝ่ายเดียว",
+        "แฟนแอบขายของรักของหวงของเราไปโดยไม่บอก",
+        "แฟนบอกว่า 'ขอไปบวชตลอดชีวิต' แต่ยังไม่เลิกกับเรา"
+                ]
+            }
+        };
+
+        /* --- FUNCTIONS --- */
+        function startGame(modeKey) {
+            currentMode = modes[modeKey];
+            currentPool = [...currentMode.questions].sort(() => 0.5 - Math.random());
+            currentIndex = 0;
+
+            // Apply Theme
+            document.documentElement.style.setProperty('--c1', currentMode.c1);
+            document.documentElement.style.setProperty('--c2', currentMode.c2);
+
+            // Update UI Text
+            document.getElementById('modeBadge').innerText = currentMode.title;
+            document.getElementById('textL').innerText = currentMode.btnL;
+            document.getElementById('textR').innerText = currentMode.btnR;
+            document.getElementById('iconL').innerText = currentMode.iconL;
+            document.getElementById('iconR').innerText = currentMode.iconR;
+
+            // Switch Screen
+            document.getElementById('menuScreen').style.display = 'none';
+            document.getElementById('gameScreen').style.display = 'flex';
+
+            renderCard();
+        }
+
+        function renderCard() {
+            const container = document.getElementById('cardContainer');
+            container.innerHTML = '';
+
+            if (currentIndex >= currentPool.length) {
+                alert("หมดคำถามในหมวดนี้แล้ว! กลับไปเลือกหมวดใหม่นะ");
+                location.reload();
+                return;
+            }
+
+            const text = currentPool[currentIndex];
+            // Random Emoji for visual
+            const emojis = ["🤔", "🫣", "🤫", "🤥", "🫢", "🤨", "🧐", "🙄", "😬"];
+            const av = emojis[Math.floor(Math.random() * emojis.length)];
+
+            const card = document.createElement('div');
+            card.className = 'card fly-in';
+            card.innerHTML = `
+                <div class="emoji-big">${av}</div>
+                <div class="question-text">"${text}"</div>
+            `;
+            container.appendChild(card);
+        }
+
+        function vote(side) {
+            // Fake Poll Logic (Random but biased slightly to make it fun)
+            let pctL = Math.floor(Math.random() * 100);
+            let pctR = 100 - pctL;
+            
+            // Generate Verdict Text
+            let verdictTitle = "";
+            let winColor = "";
+
+            if (pctL > pctR) {
+                verdictTitle = currentMode.btnL; // Winner is Left
+                winColor = currentMode.c1;
+            } else {
+                verdictTitle = currentMode.btnR; // Winner is Right
+                winColor = currentMode.c2;
+            }
+
+            if (Math.abs(pctL - pctR) < 10) verdictTitle = "สูสีมาก!"; // Tie
+
+            // Show Overlay
+            const overlay = document.getElementById('verdictOverlay');
+            document.getElementById('verdictTitle').innerText = verdictTitle;
+            document.getElementById('verdictTitle').style.textShadow = `0 0 20px ${winColor}`;
+
+            // Update Bars
+            const barL = document.getElementById('barL');
+            const barR = document.getElementById('barR');
+            
+            barL.style.width = pctL + "%";
+            barL.innerText = pctL + "%";
+            
+            barR.style.width = pctR + "%";
+            barR.innerText = pctR + "%";
+
+            // Update Labels below bars
+            document.getElementById('resL').innerText = currentMode.btnL;
+            document.getElementById('resR').innerText = currentMode.btnR;
+
+            overlay.style.display = 'flex';
+            setTimeout(() => overlay.classList.add('show'), 10);
+        }
+
+        function nextRound() {
+            const overlay = document.getElementById('verdictOverlay');
+            overlay.classList.remove('show');
+            setTimeout(() => {
+                overlay.style.display = 'none';
+                currentIndex++;
+                renderCard();
+            }, 300);
+        }
+
+    </script>
+</body>
+</html>

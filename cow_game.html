@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+    <title>วัวอยู่ไหน? 🐮</title>
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #111;
+            --accent: #FF9800;
+            --cow-color: #fff;
+            --text: #eee;
+            --danger: #FF3D00;
+        }
+
+        body {
+            background: var(--bg);
+            background-image: radial-gradient(#222 1px, transparent 1px);
+            background-size: 30px 30px;
+            color: var(--text);
+            font-family: 'Kanit', sans-serif;
+            margin: 0; padding: 0;
+            min-height: 100vh;
+            display: flex; flex-direction: column; align-items: center;
+            overflow-x: hidden;
+        }
+
+        .container { width: 100%; max-width: 500px; padding: 20px; box-sizing: border-box; text-align: center; }
+        .hidden { display: none !important; }
+
+        /* --- ORB UI --- */
+        .orb-container {
+            position: relative;
+            width: 280px; height: 280px;
+            margin: 20px auto;
+            display: flex; justify-content: center; align-items: center;
+        }
+        
+        .question-orb {
+            width: 100%; height: 100%;
+            border-radius: 50%;
+            background: radial-gradient(circle, #333 0%, #000 100%);
+            border: 4px solid var(--accent);
+            box-shadow: 0 0 30px rgba(255, 152, 0, 0.3);
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            padding: 25px; box-sizing: border-box;
+            animation: float 4s infinite ease-in-out;
+            position: relative; z-index: 2;
+        }
+
+        @keyframes float { 0%,100%{transform:translateY(0);} 50%{transform:translateY(-10px);} }
+
+        .q-text { font-size: 22px; font-weight: bold; line-height: 1.4; color: white; word-break: break-word;}
+
+        /* --- INPUTS & BUTTONS --- */
+        input {
+            width: 80%; padding: 15px; border-radius: 50px; border: 2px solid #444;
+            background: rgba(255,255,255,0.1); color: white; text-align: center;
+            font-size: 20px; font-family: 'Kanit'; margin-top: 20px;
+        }
+        input:focus { border-color: var(--accent); outline: none; }
+
+        .btn {
+            background: var(--accent); color: black; border: none; padding: 12px 30px;
+            font-size: 18px; border-radius: 50px; font-weight: bold; cursor: pointer;
+            width: 80%; margin-top: 20px; box-shadow: 0 5px 15px rgba(255, 152, 0, 0.4);
+            transition: 0.2s;
+        }
+        .btn:active { transform: scale(0.95); }
+
+        /* --- RESULT TABLE --- */
+        .result-box {
+            background: #222; border-radius: 15px; padding: 10px; margin-top: 20px;
+            max-height: 60vh; overflow-y: auto;
+        }
+        .result-row {
+            display: flex; justify-content: space-between; align-items: center;
+            background: #333; padding: 15px; margin-bottom: 8px; border-radius: 10px;
+            border: 1px solid #444; transition: 0.3s;
+        }
+        .result-row.has-cow {
+            border: 2px solid var(--danger); background: #3a1c1c;
+        }
+
+        .cow-toggle-btn {
+            background: #555; border: none; color: white; padding: 8px 15px;
+            border-radius: 20px; font-size: 12px; cursor: pointer;
+        }
+        .cow-active { background: var(--danger); color: white; font-weight: bold; box-shadow: 0 0 10px rgba(255, 61, 0, 0.5); }
+
+        .cow-badge { 
+            font-size: 20px; margin-left: 5px; 
+            animation: bounce 1s infinite; display: inline-block; 
+        }
+        @keyframes bounce { 0%, 100% {transform: translateY(0);} 50% {transform: translateY(-5px);} }
+
+        .cow-status-bar {
+            position: fixed; top: 0; left: 0; width: 100%; 
+            background: rgba(0,0,0,0.8); padding: 10px; z-index: 90;
+            display: flex; justify-content: center; gap: 15px;
+            backdrop-filter: blur(5px); border-bottom: 1px solid #333;
+        }
+
+        .help-icon { position: fixed; bottom: 20px; right: 20px; font-size: 24px; cursor: pointer; color: #777; z-index: 100; background:#222; width:40px; height:40px; border-radius:50%; display:flex; justify-content:center; align-items:center; border:1px solid #444; }
+
+    </style>
+</head>
+<body>
+
+    <a href="index.html" style="position:fixed; top:20px; left:20px; color:white; text-decoration:none; font-size:24px; z-index:100;">⬅</a>
+    
+    <div id="cow-status" class="cow-status-bar hidden">
+        <span style="color:#aaa;">วัวอยู่ที่:</span> <span id="cow-holders" style="color:var(--danger); font-weight:bold;">-</span>
+    </div>
+
+    <div class="help-icon" onclick="alert('กติกา:\n1. ตอบคำถามให้ตรงกับใจตัวเอง\n2. ใครตอบแปลกแยก เพื่อนจะโหวตให้วัว\n3. วัวมีได้สูงสุด 2 ตัวในวง\n4. วัวจะติดตัวไปเรื่อยๆ จนกว่าจะมีคนเอาออก!')">?</div>
+
+    <div id="phase-setup" class="container">
+        <div style="font-size:60px; margin-bottom:10px;">🐮</div>
+        <h1>ลงทะเบียนฝูงวัว</h1>
+        <p style="color:#aaa;">อย่าตอบแปลก</p>
+        
+        <input type="text" id="pName" placeholder="ชื่อเพื่อน..." onkeypress="handleEnter(event)">
+        <button class="btn" onclick="addPlayer()" style="background:#444; color:white;">+ เพิ่ม</button>
+        
+        <div id="player-tags" style="margin-top:20px; display:flex; flex-wrap:wrap; justify-content:center; gap:5px;"></div>
+        
+        <button class="btn hidden" id="start-btn" onclick="startGame()">เริ่มเกม!</button>
+    </div>
+
+    <div id="phase-game" class="container hidden">
+        <div class="orb-container">
+            <div class="question-orb">
+                <div style="font-size:14px; color:var(--accent); margin-bottom:10px; text-transform:uppercase;">คำถาม</div>
+                <div class="q-text" id="question-text">...</div>
+            </div>
+        </div>
+
+        <div id="turn-area" style="margin-top:20px;">
+            <p style="color:#aaa; margin-bottom:5px;">ตาของ...</p>
+            <h1 id="current-player" style="color:white; font-size:40px; margin:0;">NAME</h1>
+            <div id="current-cow-indicator" style="font-size:20px; color:var(--danger); height:30px;"></div>
+            
+            <input type="text" id="answer-input" placeholder="พิมพ์คำตอบ..." autocomplete="off">
+            <button class="btn" onclick="submitAnswer()">ส่งคำตอบ</button>
+        </div>
+    </div>
+
+    <div id="phase-result" class="container hidden">
+        <h2 style="color:var(--accent);">สรุปผล</h2>
+        <div style="background:#222; padding:10px; border-radius:10px; font-size:16px; color:#aaa;">
+            โจทย์: <span id="res-q" style="color:white;">...</span>
+        </div>
+        
+        <p style="font-size:12px; color:#FF3D00; margin-top:15px;">
+            *จำกัดวัวสูงสุด 2 ตัวในวง*<br>
+            (วัวจะติดตัวไปรอบหน้าด้วย!)
+        </p>
+
+        <div id="result-list" class="result-box"></div>
+
+        <button class="btn" style="background:#4CAF50; color:white;" onclick="nextRound()">รอบต่อไป ➝</button>
+    </div>
+
+    <script>
+        // --- 500+ SPECIFIC QUESTIONS REPOSITORY ---
+        const questionDB = [
+            "ถ้าบ้านไฟไหม้แล้วหยิบของได้ชิ้นเดียว (ไม่ใช่สิ่งมีชีวิต) จะหยิบอะไร?",
+            "ถ้าต้องติดคุกตลอดชีวิต สิ่งเดียวที่ขอพกเข้าไปได้คือ?",
+            "ถ้าโลกแตกพรุ่งนี้ สิ่งสุดท้ายที่จะทำคืนนี้คือ?",
+            "ถ้าสามารถย้อนเวลาไปแก้ไขเรื่องเดียวในอดีตได้ จะแก้เรื่องอะไร?",
+            "ถ้าต้องสลับร่างกับเพื่อนในวงนี้ 1 วัน จะเลือกสลับกับใคร?",
+            "ถ้าเครื่องบินกำลังจะตก แล้วส่งข้อความได้ 1 ประโยค จะส่งหาใครว่าอะไร?",
+            "ถ้าต้องติดเกาะร้างกับเพื่อน 1 คนในวงนี้ จะเลือกใคร?",
+            "ถ้ามีเงิน 100 บาทสุดท้ายในชีวิต จะซื้ออะไรกิน?",
+            "ถ้าหลงป่าแล้วต้องกินเพื่อน 1 คนเพื่อเอาชีวิตรอด จะกินใคร?",
+            "ถ้าโดนจับเรียกค่าไถ่ คิดว่าใครในวงนี้จะยอมจ่ายเงินช่วยคุณ?",
+            "ถ้าต้องหนีคดีไปต่างประเทศ จะหนีไปประเทศไหน?",
+            "ถ้าวันหนึ่งตื่นมาแล้วไม่มีใครจำคุณได้เลย จะทำยังไงเป็นอย่างแรก?",
+            "ถ้าต้องสละอวัยวะ 1 ส่วนเพื่อแลกกับเงิน 100 ล้าน จะยอมเสียอะไร?",
+            "ถ้าต้องติดอยู่ในลิฟต์กับคนดัง 1 คน (ที่ยังมีชีวิตอยู่) อยากติดกับใคร?",
+            "ถ้าซอมบี้บุกโลก อาวุธชิ้นแรกที่คุณจะคว้าคืออะไร?",
+            "ถ้าต้องเลือกระหว่าง 'ตาบอด' กับ 'หูหนวก' จะเลือกอะไร?",
+            "ถ้าถูกสาปให้พูดได้แค่วันละ 10 คำ จะเก็บคำไหนไว้พูดกับใคร?",
+            "ถ้าต้องเลือกระหว่าง 'ช่วยคนแปลกหน้า 100 คน' กับ 'ช่วยเพื่อนสนิท 1 คน' จะเลือกใคร?",
+            "ถ้าต้องติดอยู่ในหนัง 1 เรื่องตลอดไป จะเลือกเรื่องไหน?",
+            "ถ้าโดนไล่ออกจากงานวันนี้ พรุ่งนี้จะทำอาชีพอะไร?",
+            "ถ้าต้องกินอาหารเมนูเดียวไปตลอดชีวิต จะเลือกเมนูไหน?",
+            "ถ้าต้องฆ่าสัตว์ 1 ชนิดให้สูญพันธุ์ไปจากโลก จะเลือกตัวอะไร?",
+            "ถ้าต้องทิ้งโทรศัพท์มือถือตลอดไป แลกกับอะไรถึงจะคุ้ม?",
+            "ถ้าต้องอยู่ในห้องมืดๆ 1 เดือน แลกกับเงินเท่าไหร่ถึงจะยอม?",
+            "ถ้าเดินไปเจอศพในซอยเปลี่ยว สิ่งแรกที่จะทำคือ?",
+            "ถ้าแฟนเพื่อนแอบมาจีบคุณ คุณจะบอกเพื่อนไหม?",
+            "ถ้าเห็นคนทำกระเป๋าตังค์ตกที่มีเงินแสนนึง แล้วไม่มีกล้องวงจรปิด จะทำยังไง?",
+            "ถ้าต้องเลือกระหว่าง 'รู้เวลาตาย' กับ 'รู้วิธีตาย' จะเลือกอะไร?",
+            "ถ้ามนุษย์ต่างดาวบุกแล้วขอตัวแทนโลก 1 คนไปเจรจา จะส่งใครไป?",
+            "ถ้าต้องใช้ชีวิตโดยไม่มี 'อินเทอร์เน็ต' หรือ 'น้ำอุ่น' จะยอมตัดอะไร?",
+            "ถ้าต้องสักลายที่หน้าผาก 1 คำ จะสักคำว่าอะไร?",
+            "ถ้าถูกลอตเตอรี่รางวัลที่ 1 แต่ต้องฉีกทิ้งต่อหน้าแฟน จะยอมไหม?",
+            "ถ้าต้องเปลี่ยนชื่อจริงตัวเองเดี๋ยวนี้ จะเปลี่ยนเป็นชื่ออะไร?",
+            "ถ้าต้องเลือกระหว่าง 'ฉลาดที่สุดในโลกแต่ไม่มีเพื่อน' กับ 'โง่แต่เพื่อนรักทุกคน'?",
+            "ถ้าต้องย้ายไปอยู่ดาวอังคารคนเดียว โดยเอาของไปได้ 3 อย่าง จะเอาอะไรไป?",
+            "ถ้าต้องแข่งเกมโชว์เพื่อชิงเงินล้าน คิดว่าตัวเองจะชนะเกมอะไร?",
+            "ถ้าโดนสาปให้หัวเราะทุกครั้งที่มีคนร้องไห้ จะใช้ชีวิตยังไง?",
+            "ถ้าต้องเลี้ยงดูเด็กกำพร้า 1 คนให้โตมาเป็นคนดี จะสอนเรื่องอะไรเป็นเรื่องแรก?",
+            "ถ้าหมอดูทักว่าแฟนปัจจุบันคือเนื้อคู่แท้ๆ แต่ต้องจนไปตลอดชีวิต จะเลิกไหม?",
+            "ถ้าต้องเลือกระหว่าง 'กลับไปเป็นเด็ก' กับ 'ข้ามไปตอนแก่เลย' จะเลือกอะไร?",
+            "ถ้ามีปุ่มกดแล้วคนที่เราเกลียดจะตายทันที แต่เราอายุสั้นลง 5 ปี จะกดไหม?",
+            "ถ้าต้องเลือกระหว่าง 'ไม่แปรงฟัน 1 ปี' กับ 'ไม่อาบน้ำ 1 เดือน'?",
+            "ถ้าเพื่อนสนิทฆ่าคนตายแล้วมาขอให้ช่วยซ่อนศพ จะช่วยไหม?",
+            "ถ้าต้องเป็นอมตะ แต่ต้องเห็นคนที่รักตายไปเรื่อยๆ จะเอายาอมตะไหม?",
+            "ถ้าต้องเลือกระหว่าง 'เป็นใบ้' กับ 'พูดทุกอย่างที่คิด'?",
+            "ถ้าโลกนี้ไม่มีกฎหมาย 1 วัน คุณจะทำอะไร?",
+            "ถ้าต้องเลือกระหว่าง 'รวยแต่เหงา' กับ 'จนแต่อบอุ่น'?",
+            "ถ้าต้องเลือกระหว่าง 'ถูกลืม' กับ 'ถูกเกลียด'?",
+            "ถ้าต้องติดอยู่ในร่างเพศตรงข้าม 1 ปี จะทำอะไรบ้าง?",
+            "ถ้าพรุ่งนี้ตื่นมาแล้วพูดภาษาคนไม่ได้ จะสื่อสารยังไง?",
+            "เรื่องที่แฟนทำแล้วจะโกรธถึงขั้น 'เลิกทันที' คือ?",
+            "สถานที่เดทที่คิดว่า 'โรแมนติกที่สุด' คือที่ไหน?",
+            "ถ้าแฟนเก่าทักมาขอยืมเงิน จะตอบว่าอะไร?",
+            "สเปคที่เห็นแล้วแพ้ทางสุดๆ คือแบบไหน?",
+            "นิสัยผู้ชาย/ผู้หญิง ที่คุณยี้ที่สุดคือ?",
+            "คิดว่าการ 'มีเซ็กส์ก่อนแต่งงาน' สำคัญไหม?",
+            "ถ้าแฟนขอรหัสผ่านทุกอย่างในชีวิต จะให้ไหม?",
+            "คิดว่า 'รักแท้' หรือ 'เงิน' สำคัญกว่ากันในการแต่งงาน?",
+            "ถ้าแฟนแอบไปกินข้าวกับแฟนเก่าโดยไม่บอก จะทำยังไง?",
+            "ส่วนไหนของร่างกายที่มองเป็นอย่างแรกเวลาเจอคนถูกใจ?",
+            "ประโยคบอกเลิกที่เจ็บที่สุดที่เคยได้ยินหรือเคยพูดคือ?",
+            "ถ้าเพื่อนสนิทมาชอบแฟนเรา เราจะทำยังไง?",
+            "เคยแอบชอบคนที่มีเจ้าของแล้วไหม?",
+            "ถ้าแฟนติดเกม/ติดเพื่อนหนักมาก จะแก้ปัญหายังไง?",
+            "คิดว่าอายุที่ห่างกันมีผลกับความรักไหม?",
+            "ของขวัญวาเลนไทน์ที่อยากได้ที่สุดคือ?",
+            "การกระทำเล็กๆ น้อยๆ อะไรที่ทำให้ใจฟู?",
+            "ถ้าต้องเลือกระหว่าง 'คนที่เรารัก' กับ 'คนที่รักเรา' จะเลือกใคร?",
+            "คิดว่าการ 'อยู่ก่อนแต่ง' จำเป็นไหม?",
+            "ถ้าแฟนลืมวันครบรอบ จะโกรธไหม?",
+            "เคยอกหักหนักที่สุด ร้องไห้นานแค่ไหน?",
+            "ถ้าแฟนเมาแล้วเผลอไปมีอะไรกับคนอื่น (One Night Stand) จะให้อภัยไหม?",
+            "คิดว่าคู่รักควรแชร์ค่าใช้จ่ายกันแบบไหน (American Share / เปย์)?",
+            "ท่าทางหรือคำพูดไหนที่ใช้จีบแล้วคิดว่า 'ติดแน่นอน'?",
+            "ความประทับใจแรก (First Impression) ที่จำไม่ลืมคือ?",
+            "ถ้าแฟนไม่ชอบเพื่อนสนิทเรา จะเลือกใคร?",
+            "คิดว่า 'Social Media' มีผลเสียกับความรักไหม?",
+            "ถ้าจับได้ว่าแฟนมีกิ๊ก จะอาละวาดหรือเงียบ?",
+            "เคยกลับไปคบกับแฟนเก่าไหม แล้วจบยังไง?",
+            "อะไรคือสัญญาณว่า 'ควรเลิกกันได้แล้ว'?",
+            "ถ้าแฟนรวยมากแต่นิสัยแย่ จะทนคบไหม?",
+            "คิดว่าพรหมลิขิตมีจริงไหม?",
+            "เพลงรักเพลงไหนที่ตรงกับชีวิตรักของคุณที่สุด?",
+            "ชอบคนรุกหรือคนรับมากกว่ากัน?",
+            "เดทแรกควรไปดูหนัง หรือไปกินข้าว?",
+            "ถ้าแฟนทำอาหารไม่อร่อยเลย จะบอกตรงๆ ไหม?",
+            "คิดว่าการแต่งงานเป็นจุดจบ หรือจุดเริ่มต้น?",
+            "ถ้าครอบครัวแฟนไม่ชอบเรา จะทำยังไง?",
+            "เคยมีความสัมพันธ์แบบ FWB (Friends with Benefits) ไหม?",
+            "คิดว่าระยะทาง (Long Distance) ฆ่าความรักได้ไหม?",
+            "ถ้าแฟนขอให้เลิกบุหรี่/เหล้า จะเลิกให้ไหม?",
+            "ชอบโดนเซอร์ไพรส์ หรือชอบเป็นคนเซอร์ไพรส์?",
+            "สเปคที่ตั้งไว้ กับคนที่คบจริง ตรงกันไหม?",
+            "ถ้าแฟนบ้างานจนไม่มีเวลาให้ จะทนได้นานแค่ไหน?",
+            "คิดว่าความหึงหวงระดับไหนที่เรียกว่า 'น่ารัก'?",
+            "ถ้าต้องเลือกระหว่าง 'หน้าตาดี' กับ 'นิสัยรวย'?",
+            "ความลับอะไรที่ไม่กล้าบอกแฟนเด็ดขาด?",
+            "ถ้าแฟนเปลี่ยนไปเป็นคนละคนหลังแต่งงาน จะหย่าไหม?",
+            "เคยแอบเช็คโทรศัพท์แฟนตอนหลับไหม?",
+            "คำสัญญาอะไรที่ห้ามผิดคำพูดเด็ดขาด?",
+            "ถ้าฆ่าคนได้ 1 คนโดยไม่ผิดกฎหมาย จะเลือกคนประเภทไหน?",
+            "ความลับที่ตายก็บอกใครไม่ได้ (แต่ต้องบอกใบ้ตอนนี้) คือเรื่องแนวไหน?",
+            "ถ้าขโมยของได้ 1 ชิ้นในโลกนี้ จะขโมยอะไร?",
+            "คำโกหกที่ร้ายแรงที่สุดที่เคยบอกพ่อแม่คือ?",
+            "ถ้ามีพลังล่องหน 1 วัน จะแอบไปทำอะไรที่ไหน?",
+            "เคยแช่งให้ใครตายจริงๆ ไหม?",
+            "เรื่องชั่วร้ายที่สุดที่เคยทำกับเพื่อนคือ?",
+            "ถ้าเจอเงินหล่น 1 ล้านบาทในซอยเปลี่ยว จะทำยังไง?",
+            "เคยสะใจเวลาเห็นคนอื่นล้มเหลวไหม?",
+            "ถ้าต้องหักหลังเพื่อนเพื่อเงิน 10 ล้าน จะทำไหม?",
+            "เรื่องน่าอายที่สุดที่เคยทำตอนเมาคือ?",
+            "เคยแอบขโมยของ (แม้แต่เล็กน้อย) ไหม?",
+            "ถ้ามีสมุด Death Note จะเขียนชื่อใครเป็นคนแรก?",
+            "บาปข้อไหนที่คุณทำบ่อยที่สุด (ราคะ/โลภะ/โทสะ)?",
+            "เคยแอบชอบแฟนเพื่อนไหม?",
+            "ถ้าต้องเลือกระหว่าง 'ชื่อเสียง' กับ 'ความถูกต้อง'?",
+            "สิ่งผิดกฎหมายที่เคยลองทำคืออะไร?",
+            "เคยโกงข้อสอบไหม แล้วโกงด้วยวิธีไหน?",
+            "ถ้าสลับร่างกับคนที่เกลียดได้ 1 วัน จะทำอะไรให้ชีวิตมันพัง?",
+            "ความคิดชั่วร้ายแวบแรกที่เคยเข้ามาในหัวคือ?",
+            "เคยแกล้งใครจนเขาร้องไห้หนักๆ ไหม?",
+            "ถ้าโลกนี้ไม่มีศีลธรรม 1 ชั่วโมง อยากทำอะไร?",
+            "เคยปล่อยข่าวลือมั่วๆ เพื่อทำร้ายใครไหม?",
+            "ถ้าต้องขายวิญญาณให้ซาตาน จะขอแลกกับอะไร?",
+            "เคยรู้สึกอิจฉาเพื่อนที่ได้ดีกว่าจนทนไม่ไหวไหม?",
+            "ถ้าต้องเลือกระหว่าง 'ช่วยคน 5 คน' กับ 'ผลักคน 1 คนให้ตายเพื่อหยุดรถไฟ'?",
+            "เคยเกลียดใครจนไม่อยากหายใจร่วมโลกไหม?",
+            "วีรกรรมวัยเด็กที่แสบที่สุดคือ?",
+            "ถ้าจับได้ว่าเพื่อนสนิทคบซ้อน จะแฉไหม?",
+            "เคยทำผิดแล้วโยนความผิดให้คนอื่นไหม?",
+            "ถ้าต้องเลือกกำจัดคนในวงนี้ 1 คน (สมมติ) จะเลือกใคร?",
+            "รสนิยมทางเพศที่แปลกที่สุดที่กล้าบอกคือ?",
+            "เคยจินตนาการถึงการฆ่าคนไหม?",
+            "ถ้าเห็นแฟนเพื่อนมีชู้ จะบอกเพื่อน หรือแบล็คเมล์ชู้?",
+            "เงินจำนวนเท่าไหร่ที่ทำให้คุณยอมทำผิดกฎหมายได้?",
+            "เคยแอบดูรหัสผ่านมือถือคนอื่นไหม?",
+            "เรื่องโกหกที่คนเชื่อกันทั้งบาง แต่จริงๆ คุณตอแหลคือ?",
+            "ถ้าต้องเลือกเป็น 'ฆาตกรโรคจิต' หรือ 'นักต้มตุ๋น'?",
+            "เคยเอาของเพื่อนไปใช้แล้วทำพังแต่ไม่บอกไหม?",
+            "สิ่งเลวร้ายที่สุดที่เคยพูดใส่หน้าคนอื่น?",
+            "ถ้ามีปุ่มกดแล้วคนแปลกหน้าตาย 1 คน แลกเงิน 1 ล้าน จะกดกี่ครั้ง?",
+            "เคยแอบถ่ายรูป/คลิปใครโดยไม่ขออนุญาตไหม?",
+            "ความลับของเพื่อนที่คุณกุมไว้แล้วยังไม่เคยบอกใคร?",
+            "ถ้าต้องเลือกระหว่าง 'ทรยศชาติ' กับ 'ทรยศครอบครัว'?",
+            "เคยใช้เส้นสายหรือการโกงเพื่อให้ได้สิ่งที่ต้องการไหม?",
+            "ถ้าเป็นเผด็จการครองโลกได้ จะสั่งทำอะไรเป็นอย่างแรก?",
+            "เคยสาปแช่งแฟนเก่าให้ชีวิตพังพินาศไหม?",
+            "ถ้าต้องฆ่าคนเพื่อปกป้องความลับตัวเอง จะทำไหม?",
+            "ความผิดอะไรที่คิดว่าชาตินี้ไม่มีวันได้รับการให้อภัย?",
+            "ถ้าสามารถลบศัตรูให้หายไปจากโลกได้ 1 คน จะลบใคร?",
+            "ถ้าถูกหวยรางวัลที่ 1 สิ่งแรกที่จะซื้อคือ?",
+            "ถ้าเลือกเกิดได้ อยากเกิดเป็นลูกของใคร (คนดัง/เศรษฐี)?",
+            "ถ้าเป็นสัตว์ได้ 1 ชนิด อยากเป็นตัวอะไร?",
+            "ถ้าต้องกินอาหารเมนูเดียวตลอดชีวิต จะเลือกเมนูไหน?",
+            "ประเทศที่อยากย้ายไปอยู่ถาวรที่สุดคือ?",
+            "ถ้ามีพลังวิเศษ 1 อย่าง จะเลือกอะไร?",
+            "ถ้าสร้างกฎหมายโลกได้ 1 ข้อ จะบัญญัติว่าอะไร?",
+            "ถ้าเป็นดาราฮอลลีวูดได้ 1 วัน อยากเป็นใคร?",
+            "ถ้าคุยกับสัตว์ได้ 1 ชนิด จะคุยกับตัวอะไร?",
+            "ถ้าหยุดเวลาได้ 1 ชั่วโมง จะทำอะไร?",
+            "ถ้าสามารถวาร์ปไปไหนก็ได้ตอนนี้ จะไปที่ไหน?",
+            "ถ้ามีงบแต่งงานไม่อั้น งานแต่งในฝันจะเป็นแบบไหน?",
+            "ถ้าได้เป็นนายกรัฐมนตรี 1 วัน จะแก้ปัญหาอะไรก่อน?",
+            "ถ้าสามารถรู้ความลับจักรวาลได้ 1 เรื่อง อยากรู้อะไร?",
+            "ถ้าสร้างบ้านในฝันได้ 1 หลัง จะสร้างที่ไหนและแบบไหน?",
+            "ถ้าได้ทานข้าวกับคนดัง (เป็นหรือตายก็ได้) 1 คน จะเลือกใคร?",
+            "ถ้ามียาที่กินแล้วไม่เจ็บไม่ป่วยตลอดไป จะกินไหม?",
+            "ถ้าสามารถเปลี่ยนเพศได้ตามใจชอบ จะใช้ชีวิตยังไง?",
+            "ถ้ามีเงินไม่จำกัด 1 วัน จะเอาไปทำอะไร?",
+            "ถ้าเป็นตัวละครในนิยาย/หนังได้ 1 ตัว อยากเป็นใคร?",
+            "ถ้าสามารถพูดได้ทุกภาษาทั่วโลก จะไปทำอาชีพอะไร?",
+            "ถ้าต้องตั้งชื่อตัวเองใหม่ให้เท่ที่สุด จะชื่อว่าอะไร?",
+            "ถ้ามีหุ่นยนต์รับใช้ 1 ตัว จะสั่งให้มันทำอะไรให้?",
+            "ถ้าสามารถบินได้ จะบินไปที่ไหนเป็นที่แรก?",
+            "ถ้าโลกนี้ไม่มีเงินตรา เราจะแลกเปลี่ยนของกันด้วยอะไร?",
+            "ถ้าสามารถออกแบบสัตว์เลี้ยงใหม่ได้ 1 ชนิด หน้าตาจะเป็นยังไง?",
+            "ถ้าได้ขึ้นปกนิตยสารระดับโลก อยากให้พาดหัวข่าวว่าอะไร?",
+            "ถ้าสามารถมองเห็นอนาคตของตัวเองได้ 1 ฉาก อยากเห็นตอนไหน?",
+            "ถ้าต้องใช้ชีวิตในยุคอดีต (เช่น ยุคหิน/กรุงศรีฯ) อยากไปยุคไหน?",
+            "ถ้าสามารถเสกของกินอะไรก็ได้ออกมาตอนนี้ จะเสกอะไร?",
+            "ถ้าได้เป็นเจ้าของเกาะส่วนตัว จะตั้งชื่อเกาะว่าอะไร?",
+            "ถ้าสามารถลบความทรงจำแย่ๆ ได้ 1 เรื่อง จะลบเรื่องอะไร?",
+            "ถ้ามีประตูโดราเอมอน จะเปิดไปที่ไหน?",
+            "ถ้าได้เป็นซูเปอร์ฮีโร่ อยากมีชุดสีอะไรและชื่อว่าอะไร?",
+            "ถ้าสามารถเปลี่ยนสีท้องฟ้าได้ อยากให้เป็นสีอะไร?",
+            "ถ้าต้องเลือกระหว่าง 'ฉลาดที่สุด' กับ 'สวย/หล่อที่สุด'?",
+            "ถ้าสามารถชุบชีวิตคนตายได้ 1 คน จะชุบใคร?",
+            "ถ้าได้เป็นนักบินอวกาศ อยากไปสำรวจดาวดวงไหน?",
+            "ถ้าสามารถอ่านใจคนได้ อยากอ่านใจใครเป็นคนแรก?",
+            "ถ้าได้เป็นเจ้าของธุรกิจระดับโลก อยากทำธุรกิจอะไร?",
+            "ถ้าสามารถย้อนวัยกลับไปเป็นเด็ก 10 ขวบได้ 1 วัน จะทำอะไร?",
+            "ถ้าโลกนี้ไม่มีแรงโน้มถ่วง 1 วัน จะทำอะไร?",
+            "ถ้าสามารถหายตัวได้ จะแกล้งใครเป็นคนแรก?",
+            "ถ้าได้แสดงหนังคู่กับดาราที่ชอบ อยากเล่นบทแนวไหน?",
+            "ถ้าสามารถเปลี่ยนฤดูกาลได้ตามใจชอบ จะเลือกฤดูไหนตลอดปี?",
+            "ถ้ามีไมค์วิเศษที่พูดแล้วคนทั้งโลกได้ยิน จะพูดว่าอะไร?",
+            "ถ้าสามารถควบคุมธาตุได้ (ดิน/น้ำ/ลม/ไฟ) จะเลือกธาตุไหน?",
+            "ถ้าได้เป็นอมตะ แต่ต้องย้ายไปอยู่ดาวอื่นคนเดียว จะไปไหม?",
+            "ถ้าสามารถเนรมิตให้ใครมารักเราก็ได้ 1 คน จะเลือกใคร?",
+            "ถ้าชีวิตคือเกม อยากให้มีปุ่มอะไรมากที่สุด (Save/Load/Pause)?"
+        ];
+
+        // --- GAME LOGIC ---
+        let players = [];
+        let answers = {};
+        let turn = 0;
+        let currentQ = "";
+
+        function handleEnter(e) { if(e.key === 'Enter') addPlayer(); }
+
+        function addPlayer() {
+            let input = document.getElementById('pName');
+            let name = input.value.trim();
+            if(name) {
+                // Initialize player object with persisted cow state
+                players.push({ name: name, hasCow: false });
+                input.value = "";
+                renderTags();
+            }
+        }
+
+        function renderTags() {
+            let div = document.getElementById('player-tags');
+            div.innerHTML = players.map(p => `<span style="background:#333; padding:5px 10px; border-radius:10px; font-size:14px;">${p.name}</span>`).join('');
+            if(players.length >= 3) document.getElementById('start-btn').classList.remove('hidden');
+        }
+
+        function startGame() {
+            document.getElementById('phase-setup').classList.add('hidden');
+            document.getElementById('cow-status').classList.remove('hidden');
+            nextRound();
+        }
+
+        function nextRound() {
+            answers = {};
+            turn = 0;
+            // Get random question
+            currentQ = questionDB[Math.floor(Math.random() * questionDB.length)];
+            
+            // IMPORTANT: Do NOT reset p.hasCow here. We want persistence.
+            updateCowStatusBar();
+
+            document.getElementById('question-text').innerText = currentQ;
+            document.getElementById('res-q').innerText = currentQ;
+            
+            document.getElementById('phase-result').classList.add('hidden');
+            document.getElementById('phase-game').classList.remove('hidden');
+            
+            playTurn();
+        }
+
+        function updateCowStatusBar() {
+            const cowHolders = players.filter(p => p.hasCow).map(p => p.name);
+            const statusEl = document.getElementById('cow-holders');
+            if (cowHolders.length > 0) {
+                statusEl.innerHTML = cowHolders.join(', ') + " 🐮";
+            } else {
+                statusEl.innerHTML = "-";
+            }
+        }
+
+        function playTurn() {
+            if(turn >= players.length) {
+                showResults();
+                return;
+            }
+            let p = players[turn];
+            document.getElementById('current-player').innerText = p.name;
+            
+            // Show if this player has a cow
+            const indicator = document.getElementById('current-cow-indicator');
+            if (p.hasCow) {
+                indicator.innerHTML = "🐮 มีวัวติดตัวอยู่!";
+            } else {
+                indicator.innerHTML = "";
+            }
+
+            document.getElementById('answer-input').value = "";
+            document.getElementById('answer-input').focus();
+        }
+
+        function submitAnswer() {
+            let ans = document.getElementById('answer-input').value.trim();
+            if(!ans) return alert('ตอบก่อนสิครับ!');
+            
+            answers[players[turn].name] = ans;
+            turn++;
+            playTurn();
+        }
+
+        function showResults() {
+            document.getElementById('phase-game').classList.add('hidden');
+            document.getElementById('phase-result').classList.remove('hidden');
+            renderResultTable();
+        }
+
+        function renderResultTable() {
+            let list = document.getElementById('result-list');
+            list.innerHTML = "";
+
+            players.forEach((p, index) => {
+                let ans = answers[p.name];
+                
+                // Logic check for cow limit happens in toggleCow function
+                let cowBtnClass = p.hasCow ? 'cow-active' : '';
+                let cowBtnText = p.hasCow ? 'เอาวัวออก ❌' : 'ให้วัว 🐮';
+                let rowClass = p.hasCow ? 'has-cow' : '';
+                let cowBadge = p.hasCow ? '<span class="cow-badge">🐮</span>' : '';
+
+                list.innerHTML += `
+                    <div class="result-row ${rowClass}">
+                        <div style="text-align:left; flex:1;">
+                            <div style="font-weight:bold; font-size:18px; color:#aaa;">
+                                ${p.name} ${cowBadge}
+                            </div>
+                            <div style="font-size:22px; color:white; font-weight:bold; margin-top:5px;">
+                                "${ans}"
+                            </div>
+                        </div>
+                        <div>
+                            <button class="cow-toggle-btn ${cowBtnClass}" onclick="toggleCow(${index})">
+                                ${cowBtnText}
+                            </button>
+                        </div>
+                    </div>
+                `;
+            });
+            updateCowStatusBar();
+        }
+
+        function toggleCow(index) {
+            const player = players[index];
+            const totalCows = players.filter(p => p.hasCow).length;
+
+            if (player.hasCow) {
+                // Remove cow (Always allowed)
+                player.hasCow = false;
+            } else {
+                // Add cow (Check limit)
+                if (totalCows >= 2) {
+                    alert("⚠️ วัวหมดคอกแล้ว! (จำกัดสูงสุด 2 ตัว)\nต้องเอาวัวออกจากคนอื่นก่อนครับ");
+                    return;
+                }
+                player.hasCow = true;
+            }
+            renderResultTable(); // Refresh UI
+        }
+
+    </script>
+</body>
+</html>

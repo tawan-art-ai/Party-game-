@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+    <title>Time Bomb: Hot Potato</title>
+    <link href="https://fonts.googleapis.com/css2?family=Black+Ops+One&family=Kanit:wght@400;800&display=swap" rel="stylesheet">
+    <style>
+        body { 
+            background: #000; color: #fff; font-family: 'Kanit', sans-serif; 
+            margin: 0; height: 100vh; overflow: hidden;
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            transition: background 0.1s;
+        }
+
+        /* ปุ่มกลับ */
+        .back-btn {
+            position: absolute; top: 20px; left: 20px;
+            color: #555; text-decoration: none; font-size: 24px;
+            z-index: 100;
+        }
+
+        /* ระเบิด (วงกลมกลางจอ) */
+        .bomb-core {
+            width: 250px; height: 250px;
+            background: radial-gradient(circle, #333 0%, #000 100%);
+            border-radius: 50%;
+            border: 5px solid #fff;
+            box-shadow: 0 0 30px rgba(255,255,255,0.2);
+            display: flex; justify-content: center; align-items: center;
+            position: relative;
+            transition: 0.2s;
+        }
+
+        /* ไอคอนชนวนระเบิด */
+        .bomb-icon { font-size: 100px; filter: drop-shadow(0 0 10px rgba(255,0,0,0.5)); }
+
+        /* สถานะ (Safe / Danger / Critical) */
+        .status-text {
+            font-family: 'Black Ops One'; font-size: 40px; margin-top: 30px;
+            color: #4CAF50; letter-spacing: 2px; text-transform: uppercase;
+        }
+
+        /* ปุ่มเริ่ม */
+        .btn-start {
+            padding: 20px 50px; font-size: 24px; font-weight: bold;
+            background: #D32F2F; color: white; border: none; border-radius: 50px;
+            cursor: pointer; box-shadow: 0 0 20px rgba(211, 47, 47, 0.6);
+            animation: pulseBtn 2s infinite; margin-top: 50px;
+            font-family: 'Kanit', sans-serif;
+        }
+        @keyframes pulseBtn { 0% {transform:scale(1);} 50% {transform:scale(1.05);} 100% {transform:scale(1);} }
+
+        /* --- ANIMATIONS --- */
+        
+        /* 1. Normal Beat */
+        .beat-slow { animation: heartbeat 1s infinite; border-color: #00E676; box-shadow: 0 0 30px #00E676; }
+        
+        /* 2. Fast Beat */
+        .beat-fast { animation: heartbeat 0.5s infinite; border-color: #FFD740; box-shadow: 0 0 40px #FFD740; }
+        
+        /* 3. Critical (Panic) */
+        .beat-critical { animation: shake 0.1s infinite; border-color: #FF1744; box-shadow: 0 0 60px #FF1744; background: #200; }
+
+        @keyframes heartbeat {
+            0% { transform: scale(1); }
+            15% { transform: scale(1.1); }
+            30% { transform: scale(1); }
+            45% { transform: scale(1.05); }
+            60% { transform: scale(1); }
+        }
+
+        @keyframes shake {
+            0% { transform: translate(1px, 1px) rotate(0deg); }
+            25% { transform: translate(-2px, -2px) rotate(-1deg); }
+            50% { transform: translate(-1px, 2px) rotate(1deg); }
+            75% { transform: translate(2px, 1px) rotate(0deg); }
+            100% { transform: translate(1px, -1px) rotate(-1deg); }
+        }
+
+        /* Flash Screen */
+        .flash-bg { animation: bgFlash 0.1s infinite; }
+        @keyframes bgFlash { 0% {background:#000;} 50% {background:#300;} 100% {background:#000;} }
+
+        /* Boom Screen */
+        #boomScreen {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: #D50000; display: none;
+            flex-direction: column; justify-content: center; align-items: center;
+            z-index: 100;
+        }
+    </style>
+</head>
+<body>
+
+    <a href="index.html" class="back-btn">⬅</a>
+
+    <div id="gameUI" style="display:flex; flex-direction:column; align-items:center;">
+        <div id="bomb" class="bomb-core">
+            <div class="bomb-icon">💣</div>
+        </div>
+        
+        <div id="status" class="status-text">READY?</div>
+        <p style="color:#777; margin-top:5px;">(เวลาสุ่ม 15-60 วินาที)</p>
+
+        <button id="btnStart" class="btn-start" onclick="startBomb()">จุดชนวน</button>
+    </div>
+
+    <div id="boomScreen">
+        <h1 style="font-size:100px; margin:0; font-family:'Black Ops One';">BOOM!</h1>
+        <p style="font-size:24px;">ใครถืออยู่ = หมดแก้ว!</p>
+        <button onclick="location.reload()" style="margin-top:20px; padding:15px 40px; font-size:20px; border-radius:30px; border:none; cursor:pointer;">เล่นใหม่</button>
+    </div>
+
+    <script>
+        let duration = 0;
+        let startTime = 0;
+        let interval;
+        let isRunning = false;
+
+        // Sound Engine (Web Audio API)
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        
+        function beep(freq = 600, type = 'sine') {
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+            gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.1);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.1);
+        }
+
+        function startBomb() {
+            if (isRunning) return;
+            isRunning = true;
+
+            // 1. Setup UI
+            document.getElementById('btnStart').style.display = 'none';
+            const bomb = document.getElementById('bomb');
+            const status = document.getElementById('status');
+            
+            // 2. Random Time (15 - 60 sec)
+            // สูตร: Math.random() * (max - min) + min
+            duration = (Math.random() * (60 - 15) + 15) * 1000; // แปลงเป็น ms
+            startTime = Date.now();
+            let endTime = startTime + duration;
+
+            status.innerText = "ส่งต่อเร็ว!!!";
+            status.style.color = "#fff";
+
+            // 3. Loop Check
+            interval = setInterval(() => {
+                let now = Date.now();
+                let timeLeft = endTime - now;
+                let progress = 1 - (timeLeft / duration); // 0 -> 1
+
+                // --- Logic การเต้นและเสียง ---
+                
+                if (timeLeft <= 0) {
+                    explode();
+                } else if (timeLeft < 5000) { 
+                    // 5 วิสุดท้าย (CRITICAL)
+                    bomb.className = "bomb-core beat-critical";
+                    document.body.classList.add('flash-bg');
+                    status.innerText = "จะระเบิดแล้ว!!!";
+                    status.style.color = "#FF1744";
+                    // เสียงถี่มาก
+                    if (now % 200 < 50) beep(1000, 'square'); 
+                } else if (progress > 0.6) {
+                    // เกิน 60% ของเวลา (FAST)
+                    bomb.className = "bomb-core beat-fast";
+                    status.innerText = "เร็วเข้า!!!";
+                    status.style.color = "#FFD740";
+                    // เสียงปานกลาง
+                    if (now % 500 < 50) beep(800);
+                } else {
+                    // ช่วงแรก (NORMAL)
+                    bomb.className = "bomb-core beat-slow";
+                    // เสียงช้า
+                    if (now % 1000 < 50) beep(600);
+                }
+
+            }, 50); // Check every 50ms
+        }
+
+        function explode() {
+            clearInterval(interval);
+            document.getElementById('boomScreen').style.display = 'flex';
+            document.body.classList.remove('flash-bg');
+            
+            // Sound Explosion (Noise)
+            if (navigator.vibrate) navigator.vibrate(2000);
+            playExplosionSound();
+        }
+
+        function playExplosionSound() {
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(100, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 1);
+            gain.gain.setValueAtTime(1, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 1);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 1);
+        }
+    </script>
+</body>
+</html>

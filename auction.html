@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>The Auction 🔨</title>
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;900&display=swap" rel="stylesheet">
+    <style>
+        body { background: #3E2723; color: #FFECB3; font-family: 'Kanit', sans-serif; text-align: center; padding: 20px; display: flex; flex-direction: column; justify-content: center; min-height: 90vh; }
+        .card { background: #5D4037; border: 4px solid #FFECB3; border-radius: 15px; padding: 30px 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+        h1 { margin: 0; font-size: 40px; text-shadow: 2px 2px 0 #000; }
+        .item-box { font-size: 28px; font-weight: bold; margin: 30px 0; color: #FFF; min-height: 100px; display: flex; align-items: center; justify-content: center; }
+        .btn { background: #FFC107; color: #3E2723; border: none; padding: 15px 40px; font-size: 22px; border-radius: 50px; font-weight: bold; cursor: pointer; box-shadow: 0 5px 0 #F57F17; width: 100%; margin-top: 20px; }
+        .btn:active { transform: translateY(5px); box-shadow: none; }
+        .sub-text { font-size: 14px; color: #D7CCC8; margin-top: 10px; }
+    </style>
+</head>
+<body>
+    <a href="index.html" style="position:absolute; top:20px; left:20px; color:#aaa; text-decoration:none;">⬅ กลับ</a>
+    
+    <div class="card">
+        <h1>🔨 ประมูลนรก</h1>
+        <p>ประมูลด้วย "จำนวนจิบ" เพื่อ <u>ไม่ต้องทำ</u> สิ่งนี้!</p>
+        
+        <div style="border-top: 2px dashed #FFECB3; margin: 20px 0;"></div>
+
+        <div id="taskDisplay" class="item-box">พร้อมแล้วกดเริ่ม!</div>
+
+        <button class="btn" onclick="nextItem()">เปิดประมูล! 🛎️</button>
+        
+        <div class="sub-text">
+            กติกา: ใครให้จิบสูงสุด = รอด (แต่ต้องดื่มตามจำนวนที่เสนอ)<br>
+            ใครยอมถอยคนสุดท้าย = <strong>ต้องทำสิ่งนี้!</strong>
+        </div>
+    </div>
+
+    <script>
+        const tasks = [
+            "ทักไปหาแฟนเก่าว่า 'คิดถึง'", "เต้น Twerk กลางวง 1 นาที", "ให้เพื่อนข้างขวาดีดมะกอก 1 ที",
+            "อมน้ำแข็งจนละลายหมด", "เล่าเรื่องน่าอายที่สุดในชีวิต", "ดมเท้าคนข้างซ้าย",
+            "โทรหาแม่แล้วบอกรัก", "กินเพียว 1 ช็อต", "โพสต์รูปหลุดตัวเองลง Story",
+            "ให้เพื่อนเลือกรูปในมือถือเรา 1 รูป ส่งเข้ากลุ่มไลน์ครอบครัว", "ทำท่าหมาฉี่ใส่เสา",
+            "พูดลงท้ายด้วย 'คะ/ขา' จนกว่าจะจบรอบ", "ให้คนข้างๆ วาดหนวดแมวที่หน้า",
+            "กินขนมโดยไม่ใช้มือ", "จ้องตาคนตรงข้าม 1 นาที ห้ามหลบ", "ร้องเพลงชาติไทยเสียงดัง",
+            "ขอเบอร์โต๊ะข้างๆ", "เดินไปขอชนแก้วกับคนแปลกหน้า", "เต้นเพลง K-POP",
+            "ทำเสียงครางชื่อตัวเอง", "เลียศอกตัวเอง", "กินมะนาวสด 1 ชิ้น",
+            "อนุญาตให้เพื่อนค้นแกลเลอรี่รูปภาพ 1 นาที", "บอกความลับที่ไม่เคยบอกใคร",
+            "วิดพื้น 20 ที", "คลานเข่ารอบวง 1 รอบ", "ทำหน้าอุบาทว์แล้วให้เพื่อนถ่ายรูป",
+            "ครางชื่อเพื่อนข้างขวา ดังๆ", "ด่าตัวเองหน้ากระจก 1 นาที", "หัวเราะแบบตัวร้ายละครไทย"
+        ];
+
+        function nextItem() {
+            const random = tasks[Math.floor(Math.random() * tasks.length)];
+            document.getElementById('taskDisplay').innerText = random;
+            
+            // Effect
+            document.body.style.backgroundColor = "#5D4037";
+            setTimeout(() => document.body.style.backgroundColor = "#3E2723", 100);
+        }
+    </script>
+</body>
+</html>

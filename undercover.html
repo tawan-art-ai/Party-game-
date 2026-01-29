@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+    <title>Undercover 300+ 🎭</title>
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;500;700&display=swap" rel="stylesheet">
+    <style>
+        body { 
+            background: #121212; 
+            color: white; 
+            font-family: 'Kanit', sans-serif; 
+            text-align: center; 
+            padding: 20px; 
+            margin: 0;
+            min-height: 100vh;
+            display: flex; flex-direction: column; align-items: center;
+        }
+        .container { max-width: 500px; width: 100%; position: relative; }
+        
+        h1 { 
+            background: -webkit-linear-gradient(45deg, #B388FF, #7C4DFF);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            font-size: 40px; margin: 10px 0;
+        }
+
+        /* CARD STYLE */
+        .card { 
+            background: #1E1E24; padding: 25px; border-radius: 20px; 
+            margin-top: 20px; display: none; border: 1px solid #333; 
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+        
+        /* INPUTS & BUTTONS */
+        input { 
+            background: #2b2b2b; color: white; text-align: center; 
+            border: 1px solid #444; padding: 15px; width: 100%; 
+            border-radius: 12px; font-size: 18px; box-sizing: border-box; 
+            margin-bottom: 10px; font-family: 'Kanit';
+        }
+        
+        button { 
+            padding: 15px; width: 100%; margin: 10px 0; 
+            border-radius: 50px; border: none; font-size: 18px; 
+            font-weight: bold; cursor: pointer; font-family: 'Kanit';
+            transition: transform 0.1s;
+        }
+        button:active { transform: scale(0.97); }
+        
+        .btn-main { background: linear-gradient(135deg, #7C4DFF, #651FFF); color: white; box-shadow: 0 5px 15px rgba(124, 77, 255, 0.4); }
+        .btn-white { background: #fff; color: #000; box-shadow: 0 5px 15px rgba(255,255,255,0.2); }
+        .btn-end { background: #333; color: #FF5252; border: 1px solid #FF5252; }
+        
+        /* TEXT BOXES */
+        .word-reveal { 
+            font-size: 32px; color: #00E676; margin: 20px 0; 
+            font-weight: bold; border: 2px dashed #00E676; padding: 15px; border-radius: 10px;
+        }
+        .mr-white-text { color: #fff; border-color: #fff; }
+        .uc-text { color: #FF9100; border-color: #FF9100; }
+
+        /* BACK BUTTON */
+        .back-btn { position: absolute; top: 0; left: 0; color: #777; text-decoration: none; font-size: 20px; }
+        
+        /* RESULT LIST */
+        .res-row {
+            display: flex; justify-content: space-between; padding: 10px; 
+            border-bottom: 1px solid #333;
+        }
+
+        /* --- ปุ่มวิธีเล่น (ใหม่) --- */
+        .help-btn {
+            position: absolute; top: 0; right: 0;
+            width: 30px; height: 30px;
+            background: #333; border-radius: 50%;
+            color: white; display: flex; align-items: center; justify-content: center;
+            font-weight: bold; cursor: pointer; border: 1px solid #555;
+            z-index: 100;
+        }
+
+        /* --- Modal วิธีเล่น (ใหม่) --- */
+        #helpModal {
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.9); z-index: 200;
+            justify-content: center; align-items: center; padding: 20px; box-sizing: border-box;
+        }
+        .modal-content {
+            background: #1E1E24; padding: 25px; border-radius: 20px;
+            max-width: 500px; width: 100%; max-height: 80vh; overflow-y: auto;
+            border: 1px solid #7C4DFF; text-align: left;
+        }
+        .modal-content h2 { margin-top: 0; color: #7C4DFF; text-align: center; }
+        .modal-content p, .modal-content li { font-size: 14px; color: #ddd; line-height: 1.6; }
+        .role-desc { margin-bottom: 15px; padding: 10px; background: rgba(0,0,0,0.3); border-radius: 10px; }
+
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <a href="index.html" class="back-btn">⬅ Menu</a>
+        <div class="help-btn" onclick="toggleHelp()">?</div>
+
+        <h1>UNDERCOVER</h1>
+        <p style="color:#aaa; margin-top:-10px;">Word Party Game</p>
+
+        <div id="helpModal" onclick="toggleHelp()">
+            <div class="modal-content" onclick="event.stopPropagation()">
+                <h2>วิธีเล่น & กติกา 📚</h2>
+                
+                <div class="role-desc" style="border-left: 4px solid #00E676;">
+                    <strong style="color:#00E676">🧑 ชาวบ้าน (Civilian)</strong><br>
+                    - ได้คำศัพท์ปกติเหมือนคนส่วนใหญ่<br>
+                    - ต้องพูดบรรยายคำของตัวเอง เพื่อพิสูจน์ว่าเป็นพวกเดียวกัน<br>
+                    - ภารกิจ: หาตัว Undercover และ Mr. White ให้เจอ
+                </div>
+
+                <div class="role-desc" style="border-left: 4px solid #FF9100;">
+                    <strong style="color:#FF9100">🕵️ Undercover (คนแฝงตัว)</strong><br>
+                    - ได้คำศัพท์ที่ "ใกล้เคียง" แต่ไม่เหมือนชาวบ้าน<br>
+                    - ต้องเนียนทำตัวเหมือนรู้คำเดียวกับชาวบ้าน<br>
+                    - ภารกิจ: เอาตัวรอดจากการถูกโหวต (ถ้าไม่โดนจับ = ชนะ)
+                </div>
+
+                <div class="role-desc" style="border-left: 4px solid #fff;">
+                    <strong style="color:#fff">👻 Mr. White (คนไม่รู้)</strong><br>
+                    - ได้กระดาษเปล่า ไม่รู้คำศัพท์อะไรเลย!<br>
+                    - ต้องฟังเพื่อนพูดแล้วเดาคำศัพท์ แล้วเนียนตามน้ำ<br>
+                    - ภารกิจ: ถ้าโดนจับได้ มีโอกาสทายคำศัพท์ 1 ครั้ง ถ้าถูก = ชนะพลิกเกม!
+                </div>
+
+                <p><strong>วิธีเล่น:</strong><br>
+                1. วนมือถือเพื่อดูบทบาททีละคน<br>
+                2. เริ่มพูดบรรยายคำของตัวเองทีละคน (ห้ามพูดคำศัพท์ตรงๆ)<br>
+                3. จับผิดคนที่พูดแปลกๆ หรือพูดกว้างๆ เกินไป<br>
+                4. เมื่อจบรอบ ให้โหวตหาคนน่าสงสัย!</p>
+                
+                <button class="btn-main" onclick="toggleHelp()">เข้าใจแล้ว!</button>
+            </div>
+        </div>
+
+        <div id="phase-setup" class="card" style="display:block;">
+            <div style="text-align:left; color:#aaa; margin-bottom:5px;">จำนวนผู้เล่นทั้งหมด</div>
+            <input type="number" id="numPlayers" value="4" min="3">
+            <div style="text-align:left; color:#aaa; margin-bottom:5px;">จำนวน Undercover (คำต่าง)</div>
+            <input type="number" id="numUC" value="1" min="1">
+            <div style="text-align:left; color:#aaa; margin-bottom:5px;">จำนวน Mr. White (ไม่รู้คำ)</div>
+            <input type="number" id="numWhite" value="1" min="0">
+            <button class="btn-main" onclick="startGame()">🎲 แจกบทบาท</button>
+        </div>
+
+        <div id="phase-reveal" class="card">
+            <h2 id="turnText" style="color:#B388FF;">ส่งให้ผู้เล่นคนที่ 1</h2>
+            <div style="font-size:80px; margin:20px;">📱</div>
+            <p style="color:#aaa;">(ห้ามแอบดูนะจ๊ะ)</p>
+            <button id="btnShow" class="btn-main" onclick="showRole()">แตะเพื่อดูคำใบ้</button>
+            <div id="secretArea" style="display:none;">
+                <p>คุณคือ...</p>
+                <h2 id="roleName" style="margin:0; font-size:28px;">ROLE</h2>
+                <div id="wordDisplay" class="word-reveal">WORD</div>
+                <button class="btn-main" style="background:#333;" onclick="nextPlayer()">จำได้แล้ว (ส่งต่อ)</button>
+            </div>
+        </div>
+
+        <div id="phase-play" class="card">
+            <h2>กำลังเล่น...</h2>
+            <div style="font-size:60px; margin:20px;">🗣️</div>
+            <p style="color:#aaa;">ปรึกษา จับผิด และโหวตกันเองเลย!</p>
+            <hr style="border-color:#333; margin:20px 0;">
+            <button class="btn-white" onclick="mrWhiteGuess()">👻 Mr. White ทายคำ!</button>
+            <button class="btn-end" onclick="endGame()">🏁 เฉลย / จบเกม</button>
+        </div>
+
+        <div id="phase-white-guess" class="card">
+            <h2 style="color:#fff;">👻 Mr. White ทายซิ?</h2>
+            <p>คำตอบที่ถูกต้องคือ...</p>
+            <div id="civWordReveal" class="word-reveal" style="color:#00E676; border-color:#00E676;">...</div>
+            <p style="color:#aaa;">(ถ้า Mr. White ตอบตรงกับคำนี้ = ชนะ)</p>
+            <button class="btn-main" onclick="endGame()">ไปหน้าสรุปผล ➝</button>
+        </div>
+
+        <div id="phase-result" class="card">
+            <h2 style="color:#00E676;">เฉลยบทบาท</h2>
+            <div style="background:#222; padding:10px; border-radius:10px; margin-bottom:20px;">
+                <div style="display:flex; justify-content:space-between; margin-bottom:5px;">
+                    <span style="color:#00E676;">คำคนธรรมดา:</span><b id="finalCivWord">-</b>
+                </div>
+                <div style="display:flex; justify-content:space-between;">
+                    <span style="color:#FF9100;">คำ Undercover:</span><b id="finalUcWord">-</b>
+                </div>
+            </div>
+            <div id="playerList" style="text-align:left; max-height:300px; overflow-y:auto;"></div>
+            <button class="btn-main" onclick="location.reload()">เล่นรอบใหม่ 🔄</button>
+        </div>
+    </div>
+
+    <script>
+        // --- ส่วนเสริม: ฟังก์ชันเปิดปิดวิธีเล่น ---
+        function toggleHelp() {
+            const modal = document.getElementById('helpModal');
+            modal.style.display = (modal.style.display === 'flex') ? 'none' : 'flex';
+        }
+
+        // --- ส่วนเดิมทั้งหมด (ไม่แก้ Logic) ---
+        const database = [
+            ["ข้าวมันไก่", "ข้าวหมกไก่"], ["กะเพรา", "ผัดพริกแกง"], ["ชาบู", "หมูกระทะ"], ["ซูชิ", "ซาซิมิ"], ["เฟรนช์ฟรายส์", "มันบด"],
+            ["พิซซ่า", "แฮมเบอร์เกอร์"], ["โค้ก", "เป๊ปซี่"], ["ชาเขียว", "ชาไทย"], ["กาแฟ", "โกโก้"], ["ขนมจีน", "ก๋วยเตี๋ยว"],
+            ["ส้มตำ", "ยำวุ้นเส้น"], ["ลาบ", "น้ำตก"], ["ข้าวผัด", "ข้าวไข่เจียว"], ["แกงเขียวหวาน", "แกงเผ็ด"], ["ต้มยำกุ้ง", "ต้มข่าไก่"],
+            ["ไอศกรีม", "บิงซู"], ["เค้ก", "โดนัท"], ["ครัวซองต์", "พาย"], ["ลอดช่อง", "สลิ่ม"], ["บัวลอย", "ไข่หวาน"],
+            ["หมูปิ้ง", "ไก่ย่าง"], ["ลูกชิ้นทอด", "ไส้กรอกทอด"], ["น้ำเปล่า", "น้ำแร่"], ["เบียร์", "เหล้า"], ["วิสกี้", "บรั่นดี"],
+            ["ไวน์แดง", "ไวน์ขาว"], ["นมจืด", "นมหวาน"], ["น้ำส้ม", "น้ำมะนาว"], ["ทุเรียน", "ขนุน"], ["เงาะ", "ลิ้นจี่"],
+            ["มังคุด", "ลองกอง"], ["ส้ม", "มะนาว"], ["แตงโม", "แคนตาลูป"], ["กล้วย", "อ้อย"], ["มะม่วง", "มะละกอ"],
+            ["ผักบุ้ง", "ผักคะน้า"], ["แตงกวา", "บวบ"], ["พริก", "พริกไทย"], ["กระเทียม", "หอมแดง"], ["เกลือ", "น้ำตาล"],
+            ["น้ำปลา", "ซีอิ๊ว"], ["ซอสมะเขือเทศ", "ซอสพริก"], ["มายองเนส", "ครีมสลัด"], ["เนย", "ชีส"], ["นมข้น", "นมสด"],
+            ["ไข่ดาว", "ไข่เจียว"], ["ไข่ต้ม", "ไข่ลวก"], ["ข้าวสวย", "ข้าวเหนียว"], ["ข้าวต้ม", "โจ๊ก"], ["มาม่า", "ไวไว"],
+            ["ช้อน", "ส้อม"], ["มีด", "ขวาน"], ["จาน", "ชาม"], ["แก้ว", "ขวด"], ["หลอด", "ตะเกียบ"],
+            ["สบู่", "ครีมอาบน้ำ"], ["ยาสระผม", "ครีมนวด"], ["แปรงสีฟัน", "ไหมขัดฟัน"], ["ผ้าเช็ดตัว", "ผ้าเช็ดหน้า"], ["หวี", "กิ๊บ"],
+            ["เสื้อยืด", "เสื้อเชิ้ต"], ["กางเกงขาสั้น", "กางเกงขายาว"], ["กระโปรง", "กางเกง"], ["ถุงเท้า", "รองเท้า"], ["หมวก", "ร่ม"],
+            ["แว่นตา", "คอนแทคเลนส์"], ["นาฬิกา", "กำไล"], ["แหวน", "สร้อย"], ["ต่างหู", "จิว"], ["เข็มขัด", "เนคไท"],
+            ["ปากกา", "ดินสอ"], ["ยางลบ", "ลิควิด"], ["สมุด", "หนังสือ"], ["ไม้บรรทัด", "ตลับเมตร"], ["กรรไกร", "คัตเตอร์"],
+            ["โทรศัพท์", "แท็บเล็ต"], ["คอมพิวเตอร์", "โน้ตบุ๊ก"], ["เมาส์", "คีย์บอร์ด"], ["หูฟัง", "ลำโพง"], ["สายชาร์จ", "พาวเวอร์แบงค์"],
+            ["พัดลม", "แอร์"], ["ตู้เย็น", "กระติกน้ำแข็ง"], ["ไมโครเวฟ", "เตาอบ"], ["เครื่องซักผ้า", "กะละมัง"], ["ไม้กวาด", "เครื่องดูดฝุ่น"],
+            ["ไม้ถูพื้น", "ผ้าขี้ริ้ว"], ["ถังขยะ", "ถุงดำ"], ["รถยนต์", "มอเตอร์ไซค์"], ["จักรยาน", "สกู๊ตเตอร์"], ["รถเมล์", "รถตู้"],
+            ["เครื่องบิน", "เฮลิคอปเตอร์"], ["เรือ", "แพ"], ["รถไฟ", "รถไฟฟ้า"], ["ถนน", "ทางด่วน"], ["สะพาน", "อุโมงค์"],
+            ["โรงเรียน", "มหาวิทยาลัย"], ["วัด", "โบสถ์"], ["โรงพยาบาล", "คลินิก"], ["สถานีตำรวจ", "ศาล"], ["คุก", "สถานพินิจ"],
+            ["ห้างสรรพสินค้า", "ตลาดนัด"], ["เซเว่น", "โลตัส"], ["ร้านอาหาร", "คาเฟ่"], ["ผับ", "บาร์"], ["โรงหนัง", "โรงละคร"],
+            ["สวนสัตว์", "สวนสนุก"], ["พิพิธภัณฑ์", "หอศิลป์"], ["ห้องสมุด", "ร้านหนังสือ"], ["สนามบิน", "สถานีรถไฟ"], ["โรงแรม", "รีสอร์ท"],
+            ["ทะเล", "น้ำตก"], ["ภูเขา", "ป่า"], ["แม่น้ำ", "คลอง"], ["ถ้ำ", "อุโมงค์"], ["เกาะ", "ชายหาด"],
+            ["บ้าน", "คอนโด"], ["หอพัก", "อพาร์ทเมนท์"], ["ห้องน้ำ", "ห้องนอน"], ["ห้องครัว", "ห้องนั่งเล่น"], ["ดาดฟ้า", "ระเบียง"],
+            ["สระว่ายน้ำ", "บ่อน้ำพุร้อน"], ["ยิม", "สนามบอล"], ["สวนสาธารณะ", "สนามเด็กเล่น"], ["ออฟฟิศ", "โรงงาน"], ["ธนาคาร", "ตู้ ATM"],
+            ["หมา", "แมว"], ["เสือ", "สิงโต"], ["ช้าง", "แรด"], ["ม้า", "ลา"], ["วัว", "ควาย"],
+            ["หมู", "หมูป่า"], ["ไก่", "เป็ด"], ["นก", "ค้างคาว"], ["งู", "พญานาค"], ["จระเข้", "ตัวเงินตัวทอง"],
+            ["กบ", "คางคก"], ["เต่า", "ตะพาบ"], ["ปลา", "กุ้ง"], ["ปู", "หอย"], ["หมึก", "แมงกะพรุน"],
+            ["ฉลาม", "โลมา"], ["วาฬ", "พะยูน"], ["มด", "ปลวก"], ["ยุง", "แมลงวัน"], ["ผึ้ง", "ต่อ"],
+            ["ผีเสื้อ", "แมลงปอ"], ["แมงมุม", "แมงป่อง"], ["หนู", "กระรอก"], ["กระต่าย", "หนูแฮมสเตอร์"], ["ลิง", "ค่าง"],
+            ["จิงโจ้", "โคอาล่า"], ["หมี", "แพนด้า"], ["ยีราฟ", "ม้าลาย"], ["ฮิปโป", "แรด"], ["กวาง", "เก้ง"],
+            ["พ่อ", "แม่"], ["พี่", "น้อง"], ["ปู่", "ตา"], ["ย่า", "ยาย"], ["ลุง", "น้า"],
+            ["ครู", "อาจารย์"], ["หมอ", "พยาบาล"], ["ตำรวจ", "ทหาร"], ["โจร", "นักโทษ"], ["ทนาย", "อัยการ"],
+            ["ดารา", "นักร้อง"], ["ตลก", "พิธีกร"], ["ประธานาธิบดี", "นายก"], ["กษัตริย์", "ราชินี"], ["เจ้าชาย", "เจ้าหญิง"],
+            ["พ่อครัว", "เด็กเสิร์ฟ"], ["วินมอไซค์", "แท็กซี่"], ["นักบิน", "แอร์โฮสเตส"], ["ยาม", "ภารโรง"], ["แม่บ้าน", "คนสวน"],
+            ["วิศวกร", "สถาปนิก"], ["โปรแกรมเมอร์", "กราฟิก"], ["นักเขียน", "นักข่าว"], ["ช่างภาพ", "นางแบบ"], ["นักบอล", "นักมวย"],
+            ["พระ", "เณร"], ["แม่ชี", "บาทหลวง"], ["ผี", "ปีศาจ"], ["ซอมบี้", "แวมไพร์"], ["มนุษย์ต่างดาว", "มนุษย์"],
+            ["สไปเดอร์แมน", "แบทแมน"], ["ซูเปอร์แมน", "ไอรอนแมน"], ["โดราเอมอน", "ชินจัง"], ["โคนัน", "คินดะอิจิ"], ["ลูฟี่", "นารูโตะ"]
+        ];
+
+        let players = [];
+        let civWord = "";
+        let ucWord = "";
+        let turnIndex = 0;
+
+        function startGame() {
+            const total = parseInt(document.getElementById('numPlayers').value);
+            const ucCount = parseInt(document.getElementById('numUC').value);
+            const whiteCount = parseInt(document.getElementById('numWhite').value);
+
+            if (ucCount + whiteCount >= total) return alert("จำนวนคนร้ายเยอะเกินไป!");
+
+            const pair = database[Math.floor(Math.random() * database.length)];
+            if (Math.random() > 0.5) {
+                civWord = pair[0]; ucWord = pair[1];
+            } else {
+                civWord = pair[1]; ucWord = pair[0];
+            }
+
+            let roles = [];
+            for (let i=0; i<ucCount; i++) roles.push("UNDERCOVER");
+            for (let i=0; i<whiteCount; i++) roles.push("MR.WHITE");
+            while (roles.length < total) roles.push("CIVILIAN");
+
+            roles.sort(() => Math.random() - 0.5);
+
+            players = roles.map((role, idx) => ({
+                id: idx + 1,
+                role: role,
+                name: `ผู้เล่น ${idx + 1}`
+            }));
+
+            turnIndex = 0;
+            
+            document.getElementById('phase-setup').style.display = 'none';
+            document.getElementById('phase-reveal').style.display = 'block';
+            updateTurnDisplay();
+        }
+
+        function updateTurnDisplay() {
+            document.getElementById('turnText').innerText = `ส่งให้ ${players[turnIndex].name}`;
+            document.getElementById('btnShow').style.display = 'block';
+            document.getElementById('secretArea').style.display = 'none';
+        }
+
+        function showRole() {
+            const p = players[turnIndex];
+            const roleName = document.getElementById('roleName');
+            const wordDisplay = document.getElementById('wordDisplay');
+
+            document.getElementById('btnShow').style.display = 'none';
+            document.getElementById('secretArea').style.display = 'block';
+
+            if (p.role === 'CIVILIAN') {
+                roleName.innerText = "คนธรรมดา 🧑";
+                roleName.style.color = "#00E676";
+                wordDisplay.innerText = civWord;
+                wordDisplay.className = "word-reveal";
+            } else if (p.role === 'UNDERCOVER') {
+                roleName.innerText = "Undercover 🕵️";
+                roleName.style.color = "#FF9100";
+                wordDisplay.innerText = ucWord;
+                wordDisplay.className = "word-reveal uc-text";
+            } else {
+                roleName.innerText = "Mr. White 👻";
+                roleName.style.color = "#fff";
+                wordDisplay.innerText = "ไม่รู้คำ (กระดาษเปล่า)";
+                wordDisplay.className = "word-reveal mr-white-text";
+            }
+        }
+
+        function nextPlayer() {
+            turnIndex++;
+            if (turnIndex < players.length) {
+                updateTurnDisplay();
+            } else {
+                document.getElementById('phase-reveal').style.display = 'none';
+                document.getElementById('phase-play').style.display = 'block';
+            }
+        }
+
+        function mrWhiteGuess() {
+            document.getElementById('phase-play').style.display = 'none';
+            document.getElementById('phase-white-guess').style.display = 'block';
+            document.getElementById('civWordReveal').innerText = civWord;
+        }
+
+        function endGame() {
+            document.getElementById('phase-play').style.display = 'none';
+            document.getElementById('phase-white-guess').style.display = 'none';
+            document.getElementById('phase-result').style.display = 'block';
+
+            document.getElementById('finalCivWord').innerText = civWord;
+            document.getElementById('finalUcWord').innerText = ucWord;
+
+            const list = document.getElementById('playerList');
+            list.innerHTML = players.map(p => {
+                let color = "#fff";
+                let badge = "";
+                if (p.role === 'CIVILIAN') { color = "#00E676"; badge="🧑"; }
+                else if (p.role === 'UNDERCOVER') { color = "#FF9100"; badge="🕵️"; }
+                else { color = "#ccc"; badge="👻"; }
+
+                return `
+                    <div class="res-row">
+                        <span>${p.name}</span>
+                        <span style="color:${color}; font-weight:bold;">${badge} ${p.role}</span>
+                    </div>
+                `;
+            }).join('');
+        }
+    </script>
+</body>
+</html>

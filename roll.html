@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <title>🍺 เกมวงเหล้า: ระบบกฎสุ่ม & ถ่ายโอน (LUXURY UI)</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;600;700&family=Sarabun:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        /* --- CSS Variables & Global Styles --- */
+        :root {
+            --bg-color: #0a0a0f;
+            --card-bg: rgba(30, 30, 40, 0.85); /* ปรับให้ทึบขึ้นนิดนึงเพื่ออ่านง่าย */
+            --accent-color: #00f2fe;
+            --secondary-color: #4facfe;
+            --highlight-color: #ffd700;
+            --text-color: #e0e0e0;
+            --text-muted: #a0a0a0;
+            --danger-color: #ff4b2b;
+            --success-color: #00c853;
+            --neon-glow: 0 0 10px rgba(0, 242, 254, 0.5), 0 0 20px rgba(0, 242, 254, 0.3);
+        }
+
+        body {
+            font-family: 'Sarabun', sans-serif;
+            background: var(--bg-color);
+            background-image: 
+                radial-gradient(circle at 10% 20%, rgba(79, 172, 254, 0.1) 0%, transparent 40%),
+                radial-gradient(circle at 90% 80%, rgba(0, 242, 254, 0.1) 0%, transparent 40%);
+            color: var(--text-color);
+            text-align: center;
+            padding: 20px;
+            
+            /* แก้ไขการจัดวาง: ดันคอนเทนต์ลงมา ไม่ให้ชนขอบบน */
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start; /* เริ่มจากบนลงล่าง */
+            padding-top: 80px; /* เว้นระยะขอบบน 80px ให้พ้นแถบ */
+            margin: 0;
+            box-sizing: border-box;
+        }
+
+        /* ปุ่มกลับเมนู (Fixed มุมซ้ายบน) */
+        .back-btn-fixed {
+            position: fixed; /* ลอยอยู่กับที่ */
+            top: 20px;
+            left: 20px;
+            z-index: 1000; /* อยู่บนสุดเสมอ */
+            text-decoration: none;
+            color: rgba(255, 255, 255, 0.8);
+            font-size: 24px;
+            background: rgba(0, 0, 0, 0.5);
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid rgba(255,255,255,0.2);
+            backdrop-filter: blur(5px);
+        }
+        .back-btn-fixed:active { transform: scale(0.9); background: rgba(255,255,255,0.2); }
+
+        h1, h2, h3, h4 {
+            font-family: 'Kanit', sans-serif;
+            font-weight: 700;
+        }
+
+        /* --- Main Container (Glassmorphism) --- */
+        .container {
+            max-width: 800px;
+            width: 100%;
+            background: var(--card-bg);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            padding: 40px;
+            border-radius: 25px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.5), inset 0 0 2px rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            position: relative;
+            overflow: hidden;
+            margin-bottom: 50px; /* เว้นระยะล่างเผื่อสกรอลล์ */
+        }
+
+        /* แสงสะท้อนมุมบนซ้าย */
+        .container::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255, 255, 255, 0.03) 0%, transparent 60%);
+            transform: rotate(30deg);
+            pointer-events: none;
+        }
+
+        /* --- Typography & Headers --- */
+        h1 {
+            color: var(--accent-color);
+            margin-bottom: 10px;
+            font-size: 32px; /* ลดขนาดลงนิดนึงกันล้น */
+            text-shadow: 0 0 10px rgba(0, 242, 254, 0.5);
+            letter-spacing: 1px;
+            line-height: 1.3;
+        }
+
+        /* --- Info Bar --- */
+        #counter-penalty-info {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 25px;
+            font-size: 14px;
+            color: var(--highlight-color);
+            background: rgba(0, 0, 0, 0.2);
+            padding: 10px 20px;
+            border-radius: 50px;
+            border: 1px solid rgba(255, 215, 0, 0.2);
+        }
+        #penalty-text { color: var(--danger-color); font-weight: 600; }
+
+        /* --- Player Input Section --- */
+        #player-input-area {
+            margin-bottom: 30px;
+            padding: 25px;
+            background: rgba(40, 40, 50, 0.6);
+            border-radius: 15px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        #player-input-area h4 {
+            color: var(--secondary-color);
+            margin-top: 0;
+            margin-bottom: 20px;
+            font-size: 18px;
+        }
+        .input-group {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        #player-name-input {
+            padding: 12px 20px;
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            border-radius: 50px;
+            width: 250px;
+            font-size: 16px;
+            background-color: rgba(0, 0, 0, 0.3);
+            color: #fff;
+            outline: none;
+            transition: all 0.3s;
+        }
+        #player-name-input:focus {
+            border-color: var(--accent-color);
+            box-shadow: 0 0 15px rgba(0, 242, 254, 0.2);
+        }
+        #add-player-btn {
+            padding: 12px 25px;
+            background: linear-gradient(135deg, var(--secondary-color), var(--accent-color));
+            color: white;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            transition: all 0.3s;
+            box-shadow: 0 5px 15px rgba(0, 242, 254, 0.3);
+            white-space: nowrap;
+        }
+        #add-player-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(0, 242, 254, 0.4);
+        }
+        #player-list-display {
+            color: var(--text-muted);
+            font-size: 14px;
+            min-height: 20px;
+            transition: all 0.3s ease-in-out;
+        }
+
+        /* --- Spin Button (Animated) --- */
+        #spin-button {
+            padding: 20px 50px;
+            background: linear-gradient(135deg, #ff4b2b, #ff416c);
+            color: white;
+            border: none;
+            border-radius: 50px;
+            font-size: 24px;
+            font-weight: 700;
+            cursor: pointer;
+            margin: 20px auto 30px;
+            display: block;
+            transition: all 0.3s;
+            box-shadow: 0 10px 30px rgba(255, 75, 43, 0.4);
+            position: relative;
+            overflow: hidden;
+            width: 100%;
+            max-width: 400px;
+        }
+        #spin-button::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: linear-gradient(45deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+            transform: rotate(45deg);
+            animation: shine 3s infinite;
+        }
+        @keyframes shine {
+            0% { left: -50%; }
+            100% { left: 150%; }
+        }
+        #spin-button:hover {
+            transform: translateY(-3px) scale(1.02);
+            box-shadow: 0 15px 40px rgba(255, 75, 43, 0.5);
+        }
+        #spin-button:active {
+            transform: translateY(1px) scale(0.98);
+        }
+        #spin-button:disabled {
+            background: #555;
+            box-shadow: none;
+            cursor: not-allowed;
+            opacity: 0.7;
+        }
+        #spin-button.spinning {
+            animation: pulse-red 0.8s infinite alternate;
+        }
+        @keyframes pulse-red {
+            from { box-shadow: 0 0 10px rgba(255, 75, 43, 0.4); }
+            to { box-shadow: 0 0 30px rgba(255, 75, 43, 0.8); }
+        }
+
+        /* --- Result Display Area (Animated) --- */
+        #result-display {
+            margin-bottom: 30px;
+            min-height: 200px;
+            background: rgba(20, 20, 30, 0.5);
+            padding: 30px;
+            border-radius: 20px;
+            border: 3px solid var(--accent-color);
+            box-shadow: var(--neon-glow), inset 0 0 20px rgba(0, 242, 254, 0.1);
+            transition: all 0.5s ease-in-out;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+        }
+        #result-display.result-active {
+            animation: pulse-glow 1s ease-out;
+        }
+        @keyframes pulse-glow {
+            0% { box-shadow: 0 0 0 0 rgba(0, 242, 254, 0.7); border-color: #fff; }
+            70% { box-shadow: 0 0 50px 20px rgba(0, 242, 254, 0); }
+            100% { box-shadow: var(--neon-glow); border-color: var(--accent-color); }
+        }
+
+        #selected-player {
+            font-family: 'Kanit', sans-serif;
+            font-size: 42px;
+            color: var(--accent-color);
+            font-weight: 700;
+            margin-bottom: 15px;
+            text-shadow: 0 0 15px rgba(0, 242, 254, 0.6);
+            transition: opacity 0.1s ease-in-out; 
+        }
+        #selected-player.spinning-text {
+            opacity: 0.7;
+            filter: blur(1px);
+        }
+
+        #task-text {
+            font-size: 24px;
+            color: var(--text-color);
+            font-weight: 400;
+            line-height: 1.5;
+            min-height: 60px;
+            transition: opacity 0.3s ease-in-out, transform 0.3s ease-in-out;
+        }
+        #task-text.fade-out { opacity: 0; transform: translateY(10px); }
+        #task-text.fade-in { opacity: 1; transform: translateY(0); }
+
+
+        /* --- Rules Container --- */
+        #active-rules-container {
+            padding: 25px;
+            background: rgba(40, 40, 50, 0.6);
+            border-radius: 15px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            text-align: left;
+        }
+        #active-rules-container h3 {
+            color: var(--secondary-color);
+            margin-top: 0;
+            font-size: 20px;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+        }
+        #active-rules-container h3::before {
+            content: '⚡';
+            margin-right: 10px;
+            font-size: 24px;
+        }
+
+        .rule-list-box {
+            background: rgba(0, 0, 0, 0.2);
+            padding: 15px;
+            border-radius: 10px;
+            border-left: 3px solid var(--accent-color);
+            margin-bottom: 20px;
+        }
+        .rule-item {
+            margin-bottom: 8px;
+            font-size: 16px;
+            padding-bottom: 8px;
+            border-bottom: 1px dashed rgba(255, 255, 255, 0.1);
+        }
+        .rule-item:last-child { border-bottom: none; }
+
+        .individual-rule-item {
+            margin-bottom: 8px;
+            font-size: 16px;
+            color: var(--highlight-color);
+            display: flex;
+            align-items: flex-start;
+        }
+        .individual-rule-item::before {
+            content: '🔒';
+            margin-right: 8px;
+        }
+
+        /* --- Responsive --- */
+        @media (max-width: 600px) {
+            .container { padding: 25px 20px; }
+            h1 { font-size: 26px; }
+            #spin-button { padding: 15px 30px; font-size: 20px; }
+            .input-group { flex-direction: column; }
+            #player-name-input { width: 100%; box-sizing: border-box; }
+            #add-player-btn { width: 100%; }
+            #selected-player { font-size: 32px; }
+            #task-text { font-size: 18px; }
+            #counter-penalty-info { flex-direction: column; gap: 5px; text-align: center; }
+        }
+    </style>
+</head>
+<body onload="initializeGame()">
+
+    <a href="index.html" class="back-btn-fixed">⬅</a>
+
+    <div class="container">
+        <h1>🍺 เกมวงเหล้า: ระบบกฎสุ่ม & ถ่ายโอน</h1>
+        
+        <div id="counter-penalty-info">
+            <div id="remaining-challenges"></div>
+            <div id="penalty-text">⚠️ บทลงโทษ: ทำไม่ได้ = 1 ช็อต</div>
+        </div>
+
+        <div id="player-input-area">
+            <h4>1. เพิ่มผู้เล่น (ขั้นต่ำ 2 คน)</h4>
+            <div class="input-group">
+                <input type="text" id="player-name-input" placeholder="ใส่ชื่อเพื่อน..." autocomplete="off">
+                <button id="add-player-btn" onclick="addPlayer()">เพิ่มผู้เล่น</button>
+            </div>
+            <div id="player-list-display" style="opacity: 0;">ผู้เล่น: (0)</div>
+        </div>
+
+        <button id="spin-button" onclick="startSpinAnimation()">
+            🔥 สุ่มผู้เล่น & ภารกิจ 🔥
+        </button>
+
+        <div id="result-display">
+            <div id="selected-player">รอเริ่มเกม...</div>
+            <div id="task-text">กดปุ่มเพื่อสุ่มผู้เล่นและกฎเหล็ก!</div>
+        </div>
+
+        <div id="active-rules-container">
+            <h3>👑 กฎเหล็กประจำวง (เปลี่ยนทุกรอบ)</h3>
+            <div id="global-rule-list" class="rule-list-box">
+                <p class="rule-item" style="color: var(--text-muted);">กำลังรอการสุ่ม...</p>
+            </div>
+            
+            <h3>🧑‍🦱 กฎส่วนบุคคล (ติดตัวผู้เล่น)</h3>
+            <div id="individual-rule-list" class="rule-list-box">
+                 <p style="color: var(--text-muted);">ยังไม่มีใครมีกฎส่วนตัว</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- Utility Function ---
+        function RandomInt(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
+
+        // --- Game State & Configuration ---
+        let players = [];
+        let originalChallenges = []; 
+        let availableChallenges = [];
+        let isSpinning = false;
+        let activeGlobalRule = null;
+        
+        const RULE_CHANCE_PERCENT = 30; 
+
+        // --- กฎเหล็กประจำวง ---
+        const globalRulePool = [
+            { rule: 'ห้ามแตะ/จับแก้วด้วยมือข้างเดียว 2 ครั้งติดกัน (ต้องสลับซ้าย-ขวา)', penalty: '1 ช็อต' },
+            { rule: 'ห้ามชี้, ห้ามยกนิ้วโป้ง, ห้ามส่ายหัว (ต้องใช้คำพูดแทนทั้งหมด)', penalty: '1 ช็อต' },
+            { rule: 'ห้ามพูดชื่อคนดัง, นักแสดง, นักร้อง (รวมถึงชื่อตัวละครในหนัง/เกม)', penalty: '2 ช็อต' },
+            { rule: 'ต้องเรียกชื่อผู้เล่นคนอื่นด้วย **ชื่ออื่นที่เพื่อนในวงตั้งให้**', penalty: '1 ช็อต' }
+        ];
+        
+        // --- กฎส่วนบุคคล ---
+        const individualRulePool = {
+            'Speak Politely': { rule: 'ห้ามพูดคำไม่สุภาพ คำหยาบ หรือคำสั้น ๆ ที่ฟังดูห้วน', penalty: '1 ช็อต' },
+            'No Hands': { rule: 'ห้ามใช้มือแตะใบหน้าตัวเอง (รวมถึงการลูบผม เกา)', penalty: '1 ช็อต' },
+            'The Echo': { rule: 'ทุกประโยคที่พูด ต้องพูดซ้ำ 1 ครั้ง (เหมือนเสียงสะท้อน)', penalty: '1 ช็อต' }
+        };
+
+        let individualRuleHolders = {
+            'Speak Politely': null, 
+            'No Hands': null,
+            'The Echo': null
+        };
+        
+
+        // --- Config: Missions (120 ภารกิจ) ---
+        const missions = {
+            '🗣️ พูด (Truth)': [
+                "สารภาพความลับที่คุณไม่เคยบอกใครในวงนี้", "เปิดแชทแรกที่คุณคุยกับคนข้างขวา แล้วอ่าน 3 ประโยคแรกออกมา", "เปิดรูปสุดท้ายที่คุณถ่ายในโทรศัพท์ แล้วอธิบายว่าคืออะไร", "บอกความในใจที่อยากบอกเพื่อนในวง 1 คน (ดีหรือร้ายก็ได้)", "ชื่อคนที่คุณอยากให้มาอยู่ในวงเหล้าด้วยที่สุด (แต่เขาไม่ได้มา)", "คุณคิดว่าใครในวงนี้... เหมาะที่จะเป็นแฟนกับคุณน้อยที่สุด?", "คุณเคยนอกใจใครหรือไม่? ตอบแค่ 'เคย' หรือ 'ไม่เคย'", "คุณเคยขโมยของที่มีมูลค่าเกิน 500 บาทหรือไม่?", "คุณแอบชอบ/สนใจใครในวงนี้หรือไม่? (ตอบชื่อจริงได้หรือไม่ก็ได้)", "ถ้าชีวิตนี้คุณสามารถลบความทรงจำแย่ ๆ ได้ 1 เรื่อง คุณจะลบอะไร?",
+                "เรื่องที่คุณโกหกพ่อแม่ครั้งใหญ่ที่สุดคือเรื่องอะไร?", "เรื่องที่ไม่สมเหตุสมผลที่สุดที่คุณเคยใช้เป็นข้ออ้างคืออะไร?", "คุณเคยโดนใครเทแบบไม่เหลือเยื่อใยหรือไม่? เล่าสั้น ๆ", "คุณใช้เวลาในการเตรียมตัวก่อนออกจากบ้านนานที่สุดกี่ชั่วโมง?", "คุณเคยเมาจนจำอะไรไม่ได้เลยหรือไม่?", "คุณเคยเล่นเกมวงเหล้าจนร้องไห้หรือไม่?", "ถ้าพรุ่งนี้โลกแตก คุณจะโทรหาใครเป็นคนแรก?", "บอกนิสัยที่แย่ที่สุดของคุณมา 3 ข้อ", "คุณให้คะแนนความหล่อ/สวยของตัวเองเต็ม 10 เท่าไหร่?", "คุณเคยเห็นภาพหลอนตอนเมาหรือไม่?"
+            ],
+            '🤸 ทำ (Dare)': [
+                "ทำท่าถ่ายแบบสุดเซ็กซี่ให้เพื่อนถ่ายรูป 1 รูป", "โทรหาคนในเบอร์ล่าสุด แล้วบอกว่า 'ฉันเป็นแมว'", "คลานไปรอบวง 1 รอบ แล้วส่งเสียงเหมือนลิง", "ให้คนข้างซ้ายใช้มือถือคุณโพสต์อะไรก็ได้ 1 อย่าง (1 นาที)", "ทำท่าจีบคนข้างขวาแบบจริงจัง 10 วินาที", "ถอดเสื้อแจ็คเก็ต/หมวก/รองเท้า 1 ชิ้นออกจนจบรอบ", "ให้คนข้างซ้ายวาดหนวดให้คุณด้วยปากกา/ลิปสติก", "เปลี่ยนการเรียกชื่อเพื่อนในวงเป็นชื่อสัตว์เลี้ยงจนกว่าจะจบรอบ", "กินของที่เหม็นที่สุดในวง (เช่น ชีสเหม็น, เหล้าเพียว ๆ)", "ให้เพื่อนทุกคนจับหูคุณพร้อมกันแล้วตะโกนว่า 'กูเป็นลูกรัก!'",
+                "นั่งตักคนข้างขวาจนกว่าจะจบเทิร์น", "เปิดเพลงแล้วเต้นตามเพลงนั้นแบบสุดเหวี่ยง 1 นาที", "ให้คนข้างซ้ายบีบจมูกคุณ 10 วินาที", "กินน้ำแข็ง 1 ก้อน โดยห้ามใช้มือ", "ใส่เสื้อผ้าเพื่อนข้างขวา 1 ชิ้น แล้วใส่ต่อจนจบรอบ", "เลียข้อศอกตัวเอง (ถ้าทำไม่ได้ดื่ม 1 ช็อต)", "ทำเสียงสัตว์เลี้ยงสุดโปรดของคุณ 10 วินาที", "พยายามยกคนข้างขวาขึ้นจากพื้น (ถ้าทำไม่ได้ดื่ม)", "ไปขอขนม/อาหารจากโต๊ะข้าง ๆ 1 อย่าง", "ใช้ข้อศอกเขียนชื่อตัวเองบนกระดาษ"
+            ],
+            '🎲 มินิเกม (Mini-Game)': [
+                "เล่นเป่ายิ้งฉุบกับทุกคนในวง (คนที่แพ้มากที่สุดดื่ม 1 ช็อต)", "เล่นเกม 'ฉันไม่เคย' (คนที่เคยทำต้องดื่ม)", "เล่นเกม 'นับเลข' (คนเลข 3/6/9 ต้องตบมือ)", "แข่งจ้องตา 30 วินาทีกับคนตรงข้าม (ใครหลบตาก่อนดื่ม)", "ต่อเพลง: ร้องเพลงต่อจากคำสุดท้ายที่คนข้างขวาร้อง (ภายใน 10 วิ)", "เกมตบโต๊ะเรียกชื่อ (ใครช้าดื่ม)", "ทายอายุจริงของคนข้างซ้าย (ถ้าผิดเกิน 2 ปี ดื่ม)", "เกมคำต้องห้าม: ตั้ง 1 คำที่ทุกคนห้ามพูดจนกว่าจะจบรอบ", "เกม 5 อย่าง: บอกชื่อ 5 อย่างในหมวด 'อาหารที่มีไข่' ภายใน 10 วินาที", "ทายรูป: เพื่อนวาดภาพ 1 ภาพ คนถูกสุ่มต้องทายภายใน 30 วิ",
+                "เกม 'ไอศกรีม': ผลัดกันพูดชื่อไอศกรีมที่คนก่อนหน้าพูดได้ (ใครจำไม่ได้ดื่ม)", "เกม 'ถามกลับ': คนถูกสุ่มห้ามตอบคำถามเพื่อนด้วยคำถามกลับ 3 เทิร์น", "แข่งยืนขาเดียวกับคนข้างซ้าย (ใครเท้าแตะพื้นก่อนดื่ม)", "หาของ: เพื่อนซ่อนของ 1 ชิ้นรอบโต๊ะ (หาภายใน 30 วินาที)", "เกม 'สี': บอกชื่อ 5 สีที่ไม่ใช่สีหลัก (แดง, เหลือง, น้ำเงิน)", "แข่งแกะสลากบนขวดให้เร็วที่สุดกับคนข้างขวา", "ทายน้ำหนักของเพื่อนในวง 1 คน (ถ้าผิดเกิน 5 กิโลกรัม ดื่ม)", "ทายเพลง: ให้คนข้างซ้ายฮัมเพลง 5 วินาที", "จับคู่กับคนในวง แล้วผลัดกันพูด 1 คำที่สื่อถึงอีกฝ่าย (ใครคิดไม่ออกดื่ม)", "ทุกคนยกมือถือขึ้นมา คนที่แบตเหลือน้อยที่สุดต้องดื่ม"
+            ],
+            '💥 โดน (Penalty)': [
+                "ดื่ม 1 ช็อต และต้องดื่มแบบ **เพียว ๆ**", "ต้องชงเหล้า/เครื่องดื่มให้คนข้างขวา 1 แก้ว และต้องชิมก่อน 1 จิบ", "ดื่ม 2 ช็อตติดกัน", "เลือกเพื่อน 1 คนที่ต้องดื่มเป็นเพื่อนกับคุณ", "ทุกคนในวงชี้ไปที่คนที่น่าจะโดนสุ่มมากที่สุด (คนที่ถูกชี้มากที่สุดดื่ม)", "ดื่มจากแก้วที่ใหญ่ที่สุดในวง (เติมให้เต็มแล้วดื่ม)", "ถูกกักบริเวณ ห้ามลุกจากที่นั่งจนกว่าจะจบรอบ", "ให้คนข้างซ้ายเทเครื่องดื่มแปลก ๆ ผสมกันในแก้วคุณ (แล้วดื่ม 1 จิบ)", "เป็น 'ทาส' ของคนข้างขวา 1 เทิร์น สั่งอะไรต้องทำ", "เลิกคิ้วค้างไว้ 10 วินาที (ถ้าทำไม่ได้ดื่ม)",
+                "ดื่มน้ำเปล่า 1 แก้วใหญ่ แล้วพูดชื่อตัวเองแบบลิ้นพันกัน", "ต้องเป็นคนเติมน้ำให้ทุกคนในวงจนกว่าจะจบรอบ", "มอบโทรศัพท์ให้คนข้างขวาเปลี่ยนรูปโปรไฟล์ LINE/Facebook 1 วัน", "พูดประโยคที่ถูกเลือกจากเพื่อนในวง 3 ครั้ง ด้วยน้ำเสียงที่แตกต่างกัน", "ทำหน้าประหลาด 10 วินาที (ถ้าทำไม่ได้ดื่ม)", "ถอดนาฬิกา/แหวน/กำไล ออกจนจบรอบ", "ให้คนข้างซ้ายเลือกเพลงให้คุณฟังแบบใส่หูฟัง 1 นาที", "ทำเสียงกรี๊ดดัง ๆ 1 ครั้ง (ถ้าไม่ดังพอ ดื่ม 1 ช็อต)", "ต้องใช้มือข้างที่ไม่ถนัดในการทำทุกอย่างจนกว่าจะจบรอบ", "ดื่ม 1 ช็อต โดยห้ามใช้มือแตะแก้ว"
+            ],
+            '🎧 เพลง/ความจำ (Music/Memory)': [
+                "ร้องเพลงที่ขึ้นต้นด้วยตัวอักษร 'ก' (ถ้าทำไม่ได้ดื่ม)", "ร้องเพลงที่คุณคิดว่าเก่าที่สุดในวงนี้", "บอกชื่อนักร้องที่มีตัว 'ป' ในชื่อ (ภายใน 5 วินาที)", "ฮัมเพลงให้เพื่อนข้างขวาทาย (ถ้าทายผิด ดื่มทั้งคู่)", "ร้องเพลงโดยไม่มีคำว่า 'รัก' อยู่ในเนื้อเพลง", "ร้องเพลงที่ทุกคนรู้จัก แต่ต้องเริ่มร้องจากท่อนฮุก", "บอกชื่ออัลบั้มเพลงแรกที่คุณซื้อ/โหลดมาฟัง", "เล่าเรื่องราวเบื้องหลังเพลงโปรดของคุณ 1 เพลง", "ร้องเพลงด้วยสำเนียงภาษาอื่น 1 ท่อน", "บอกชื่อเพื่อนในวงทุกคน โดยเรียงตามลำดับอายุ (ถ้าผิดดื่ม)",
+                "ร้องเพลงชาติไทย 1 วรรค", "บอกชื่อนักแสดงนำ 3 คนในภาพยนตร์ล่าสุดที่คุณดู", "ให้คนข้างซ้ายบอกคำ 1 คำ แล้วร้องเพลงที่มีคำนั้นใน 10 วินาที", "บอกชื่อจังหวัดในประเทศไทย 5 จังหวัด ภายใน 10 วินาที", "ลองร้องเพลงเร็วที่สุดเท่าที่จะทำได้", "ทายเนื้อเพลงจากคำแรกที่คนข้างซ้ายพูด (ถ้าทายผิดดื่ม)", "คุณจำวันเกิดเพื่อนข้างซ้ายได้หรือไม่? (ถ้าจำไม่ได้ดื่ม)", "บอกชื่อสี 5 สีที่ไม่ใช่สีหลัก (แดง, เหลือง, น้ำเงิน)", "คุณจำชื่อสัตว์เลี้ยงตัวแรกของคุณได้หรือไม่? (ถ้าจำไม่ได้ดื่ม)", "เลียนแบบเสียงนักร้องที่คุณชื่นชอบ 10 วินาที"
+            ],
+            '🤝 เพื่อนซี้ (Bestie Challenge)': [
+                "เลือกเพื่อน 1 คน ให้เขาดื่มเป็นเพื่อนคุณ 1 ช็อต", "จับมือเพื่อนข้างซ้าย แล้วคุยกับเขาด้วยเสียงกระซิบ 3 ประโยค", "ให้เพื่อนข้างขวาเป็นคนเลือกภารกิจให้คุณ 1 อย่าง (Truth/Dare)", "คุณต้องทำอะไรก็ได้ให้เพื่อนข้างซ้ายหัวเราะภายใน 15 วินาที", "เลือกเพื่อน 1 คน แล้วผลัดกันเล่าว่าคุณรู้สึกผิดต่อเขาเรื่องอะไร", "นั่งตักเพื่อนที่คุณคิดว่าน่ารักที่สุดในวงจนจบเทิร์น", "ให้เพื่อนข้างขวาพูดสิ่งที่คุณชอบที่สุดในตัวคุณ", "เลือกเพื่อน 1 คน แล้วให้เขานวดบ่าคุณ 30 วินาที", "คุณต้องทำท่าทางลับ ๆ ที่ใช้กับเพื่อน 1 คนในวงนี้ (แล้วให้เพื่อนคนนั้นทำตาม)", "เลือกเพื่อน 1 คน แล้วให้เขาทาน้ำแข็งบนคอคุณ",
+                "ให้เพื่อนข้างซ้ายกับขวาเล่าเรื่องน่าอายของคุณพร้อมกัน", "ขอให้เพื่อนทุกคนให้คะแนนทรงผม/เสื้อผ้าคุณเต็ม 10 (คะแนนเฉลี่ยเท่าไหร่ก็ดื่มเท่านั้นช็อต)", "เลือกเพื่อน 1 คน แล้วให้เขาสั่งให้คุณกินอะไรก็ได้ 1 คำ", "ทำท่าทางเลียนแบบเพื่อนข้างซ้าย (ให้เพื่อนทายว่าใคร)", "โทรหาคนในวงนี้ที่ไม่ได้อยู่ที่โต๊ะ แล้วบอกว่า 'คิดถึง'", "ผลัดกันพูดชมเชยเพื่อนในวงทีละคน (ใครพูดคำซ้ำดื่ม)", "ให้คนข้างซ้ายถอดถุงเท้าคุณ (ถ้าคุณใส่)", "เลือกเพื่อน 1 คน แล้วให้เขาสวมเสื้อคลุมเป็นซูเปอร์ฮีโร่ให้คุณ", "คุณต้องทำท่าทางเพื่อแสดงความรู้สึกของคุณที่มีต่อเพื่อนข้างขวา", "ใช้ผ้าปิดตา แล้วคลำมือเพื่อนในวงเพื่อทายว่าใครคือใคร"
+            ]
+        };
+        
+
+        // --- DOM Elements ---
+        const playerNameInput = document.getElementById('player-name-input');
+        const playerListDisplay = document.getElementById('player-list-display');
+        const selectedPlayerEl = document.getElementById('selected-player');
+        const taskTextEl = document.getElementById('task-text');
+        const spinButton = document.getElementById('spin-button');
+        const remainingChallengesEl = document.getElementById('remaining-challenges');
+        const individualRuleListEl = document.getElementById('individual-rule-list');
+        const globalRuleListEl = document.getElementById('global-rule-list');
+        const resultDisplayEl = document.getElementById('result-display');
+
+
+        // --- Initialization and Update Functions ---
+        function initializeChallenges() {
+            originalChallenges = [];
+            for (const category in missions) {
+                missions[category].forEach(task => {
+                    originalChallenges.push({ category: category, task: task });
+                });
+            }
+            availableChallenges = [...originalChallenges]; 
+            updateRemainingChallengesDisplay();
+        }
+
+        function updateRemainingChallengesDisplay() {
+             remainingChallengesEl.innerHTML = `💡 ภารกิจคงเหลือ: <strong>${availableChallenges.length} / ${originalChallenges.length}</strong>`;
+        }
+        
+        function updateGlobalRuleDisplay() {
+            if (activeGlobalRule) {
+                globalRuleListEl.innerHTML = `
+                    <p class="rule-item" style="color: var(--secondary-color);">
+                        👉 ${activeGlobalRule.rule} <br>
+                        <span style="font-size: 14px; color: var(--danger-color);">[โทษ: ${activeGlobalRule.penalty}]</span>
+                    </p>`;
+            } else {
+                 globalRuleListEl.innerHTML = '<p class="rule-item" style="color: var(--text-muted);">กำลังรอการสุ่ม...</p>';
+            }
+        }
+        
+        function updateIndividualRulesDisplay() {
+            individualRuleListEl.innerHTML = '';
+            let ruleCount = 0;
+            
+            for (const ruleName in individualRuleHolders) {
+                const holder = individualRuleHolders[ruleName];
+                if (holder !== null) {
+                    const ruleDetails = individualRulePool[ruleName];
+                    const p = document.createElement('p');
+                    p.className = 'individual-rule-item';
+                    p.innerHTML = `<strong>${holder}</strong> ถือฎ: <strong>${ruleName}</strong> <br> <span style="font-size:14px; color: var(--text-muted);">(${ruleDetails.rule}) [โทษ: ${ruleDetails.penalty}]</span>`;
+                    individualRuleListEl.appendChild(p);
+                    ruleCount++;
+                }
+            }
+            
+            if (ruleCount === 0) {
+                 individualRuleListEl.innerHTML = '<p style="color: var(--text-muted);">ยังไม่มีใครมีกฎส่วนตัว</p>';
+            }
+        }
+
+
+        // --- Game Logic ---
+        function addPlayer() {
+            const name = playerNameInput.value.trim();
+            if (name.length > 0) {
+                if (players.map(n => n.toLowerCase()).includes(name.toLowerCase())) {
+                    alert('ชื่อนี้มีแล้ว! โปรดใช้ชื่ออื่น');
+                    return;
+                }
+                players.push(name);
+                playerNameInput.value = '';
+                updatePlayerListDisplay();
+                
+                if (players.length >= 2) {
+                    selectedPlayerEl.textContent = '✅ พร้อมแล้ว!';
+                    taskTextEl.textContent = 'กดปุ่มเพื่อเริ่มความบันเทิง!';
+                    spinButton.disabled = false;
+                }
+            }
+        }
+
+        function updatePlayerListDisplay() {
+            playerListDisplay.style.opacity = '0'; // Fade out
+            setTimeout(() => {
+                playerListDisplay.innerHTML = `ผู้เล่น (${players.length}): <strong>${players.join(', ')}</strong>`;
+                playerListDisplay.style.opacity = '1'; // Fade in
+            }, 200);
+        }
+        
+        // --- Core Initialization Function ---
+        function initializeGame() {
+            initializeChallenges();
+            // Randomize Global Rule on load
+            activeGlobalRule = globalRulePool[RandomInt(0, globalRulePool.length - 1)];
+            updateGlobalRuleDisplay();
+            updatePlayerListDisplay(); // จะแสดง (0) คน และ fade-in
+            updateIndividualRulesDisplay();
+            spinButton.disabled = true;
+            
+            playerNameInput.addEventListener('keydown', function(event) {
+                if (event.key === 'Enter') {
+                    event.preventDefault(); 
+                    addPlayer();
+                }
+            });
+            
+            playerNameInput.focus();
+        }
+
+
+        // --- Animation & Core Spin Logic ---
+        function startSpinAnimation() {
+            if (isSpinning || players.length < 2) return;
+            if (availableChallenges.length === 0) {
+                 resetChallenges();
+                 return;
+            }
+            
+            isSpinning = true;
+            spinButton.disabled = true;
+            spinButton.classList.add('spinning'); // เพิ่ม animation ให้ปุ่ม
+            
+            // เริ่ม Animation
+            resultDisplayEl.classList.remove('result-active'); // รีเซ็ตแสงวาบ
+            selectedPlayerEl.classList.add('spinning-text');
+            taskTextEl.classList.add('fade-out'); // ซ่อนข้อความเก่า
+
+            let spinCount = 0;
+            const totalSpinCycles = 15; // เพิ่มรอบให้ดูนานขึ้นนิดหน่อย
+
+            const interval = setInterval(() => {
+                // Animation: สุ่มชื่อและภารกิจไปเรื่อยๆ
+                selectedPlayerEl.textContent = players[RandomInt(0, players.length - 1)];
+                
+                // แสดงภารกิจหลอกๆ ระหว่างสุ่ม (แบบเบลอๆ)
+                // taskTextEl.textContent = "กำลังสุ่ม..."; 
+
+                spinCount++;
+                if (spinCount >= totalSpinCycles) {
+                    clearInterval(interval);
+                    drawFinalChallenge();
+                }
+            }, 80); // เร็วขึ้นเล็กน้อย
+        }
+
+        function drawFinalChallenge() {
+            const selectedPlayer = players[RandomInt(0, players.length - 1)];
+            const isRuleDrawn = RandomInt(1, 100) <= RULE_CHANCE_PERCENT; 
+            
+            let finalTaskMessage = '';
+            let ruleMessage = ''; 
+            let ruleHighlight = '';
+
+            if (isRuleDrawn) {
+                // --- RULE ASSIGNMENT ---
+                const ruleNames = Object.keys(individualRulePool);
+                const randomRuleName = ruleNames[RandomInt(0, ruleNames.length - 1)];
+                const formerHolder = individualRuleHolders[randomRuleName];
+
+                if (formerHolder === selectedPlayer) {
+                     ruleMessage = `(โดนซ้ำ!)`;
+                     ruleHighlight = `⚠️ กฎ <strong>${randomRuleName}</strong> ยังอยู่กับคุณ!`;
+                } else if (formerHolder !== null) {
+                    ruleMessage = `(ถ่ายโอน!)`;
+                    ruleHighlight = `📢 <strong>ถ่ายโอน!</strong> กฎ <strong>${randomRuleName}</strong> ย้ายจาก ${formerHolder} มาที่คุณ!`;
+                } else {
+                     ruleMessage = `(กฎใหม่!)`;
+                     ruleHighlight = `✨ ได้รับกฎใหม่: <strong>${randomRuleName}</strong>!`;
+                }
+                
+                individualRuleHolders[randomRuleName] = selectedPlayer;
+                finalTaskMessage = `<strong>[ได้รับกฎส่วนบุคคล]</strong><br/><span style="color: var(--highlight-color);">${ruleHighlight}</span><br/>ภารกิจปกติถูกยกเลิก!`;
+
+            } else {
+                // --- MISSION ASSIGNMENT ---
+                const randomIndex = RandomInt(0, availableChallenges.length - 1);
+                const drawnChallenge = availableChallenges[randomIndex];
+                availableChallenges.splice(randomIndex, 1);
+
+                finalTaskMessage = `<span style="color: var(--secondary-color);">[${drawnChallenge.category}]</span><br/> ${drawnChallenge.task}`;
+                ruleMessage = '';
+            }
+
+            // --- หยุด Animation และแสดงผล ---
+            setTimeout(() => {
+                selectedPlayerEl.classList.remove('spinning-text');
+                selectedPlayerEl.innerHTML = `${selectedPlayer} <span style="font-size:20px; color: var(--highlight-color);">${ruleMessage}</span>`;
+
+                taskTextEl.innerHTML = finalTaskMessage;
+                taskTextEl.classList.remove('fade-out');
+                taskTextEl.classList.add('fade-in');
+                
+                // Trigger แสงวาบที่กล่องผลลัพธ์
+                resultDisplayEl.classList.add('result-active');
+
+                // Cleanup
+                isSpinning = false;
+                spinButton.disabled = false;
+                spinButton.classList.remove('spinning');
+                setTimeout(() => taskTextEl.classList.remove('fade-in'), 500);
+
+                // อัปเดตสถานะอื่นๆ
+                activeGlobalRule = globalRulePool[RandomInt(0, globalRulePool.length - 1)];
+                updateRemainingChallengesDisplay();
+                updateIndividualRulesDisplay();
+                updateGlobalRuleDisplay();
+
+            }, 300); // รอจังหวะนิดนึงก่อนแสดงผลจริง
+        }
+
+        function resetChallenges() {
+            const confirmReset = confirm(`ภารกิจหมดแล้ว! รีเซ็ตใหม่ทั้งหมดไหม?`);
+            if (confirmReset) {
+                availableChallenges = [...originalChallenges];
+                updateRemainingChallengesDisplay();
+            }
+            spinButton.disabled = false;
+            isSpinning = false;
+            spinButton.classList.remove('spinning');
+        }
+    </script>
+
+</body>
+</html>

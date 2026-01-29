@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+    <title>Traitor: Warzone</title>
+    <link href="https://fonts.googleapis.com/css2?family=Black+Ops+One&family=Kanit:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        body { background: #0f0f0f; color: white; font-family: 'Kanit', sans-serif; text-align: center; padding: 20px; user-select: none; touch-action: manipulation; }
+        
+        .card { background: #1c1c1c; padding: 20px; border-radius: 15px; margin-top: 15px; display: none; box-shadow: 0 5px 20px rgba(0,0,0,0.7); border: 1px solid #333; }
+        .name-input { width: 100%; padding: 12px; margin: 5px 0; background: #333; border: 1px solid #555; color: white; border-radius: 8px; font-size: 16px; text-align: center; }
+
+        /* --- CONSOLE --- */
+        .bomb-console {
+            position: relative; width: 300px; height: 320px; margin: 20px auto;
+            background: #111; border-radius: 20px;
+            box-shadow: inset 0 0 40px #000, 0 0 20px rgba(0,0,0,0.8);
+            border: 4px solid #444; overflow: hidden;
+            display: flex; flex-direction: column; justify-content: flex-end;
+        }
+
+        /* ปุ่มแดง (กดไม่ได้ตอนแรก) */
+        .btn-nuke { 
+            width: 100%; height: 200px; 
+            background: radial-gradient(circle, #d50000 0%, #8e0000 100%);
+            border: none; cursor: not-allowed;
+            display: flex; justify-content: center; align-items: center; flex-direction: column;
+            color: rgba(0,0,0,0.4); font-family: 'Black Ops One', cursive; font-size: 40px;
+            transition: 0.2s; filter: grayscale(1);
+        }
+        .btn-nuke.active { cursor: pointer; filter: grayscale(0); box-shadow: 0 0 30px #d50000; color: rgba(255,255,255,0.8); }
+        .btn-nuke.active:active { transform: scale(0.95); }
+
+        /* ฝาครอบ */
+        .cover-panel {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: repeating-linear-gradient(45deg, #263238, #263238 10px, #1a1a1a 10px, #1a1a1a 20px);
+            border-bottom: 5px solid #FFD740;
+            transition: transform 0.1s linear; /* ใช้ JS คุม Animation */
+            z-index: 10; display: flex; flex-direction: column; justify-content: center; align-items: center;
+        }
+        
+        .handle-btn {
+            padding: 15px 40px; font-size: 24px; font-weight: bold; font-family: 'Black Ops One';
+            border: none; border-radius: 5px; cursor: pointer; text-transform: uppercase;
+            box-shadow: 0 5px 0 rgba(0,0,0,0.5); width: 80%;
+        }
+        .btn-open { background: #FFD740; color: #000; }
+        .btn-close { background: #d50000; color: #fff; display: none; margin-top: 150px; } /* ปุ่มปิดซ่อนอยู่ข้างล่าง */
+
+        /* ไฟสถานะ */
+        .led-bar {
+            display: flex; justify-content: center; gap: 10px; margin-bottom: 20px; position: absolute; top: 20px; width: 100%; z-index: 5;
+        }
+        .led { width: 15px; height: 15px; border-radius: 50%; background: #333; box-shadow: inset 0 0 5px #000; transition: 0.2s; }
+        .led.on-red { background: #F44336; box-shadow: 0 0 10px #F44336; }
+        .led.on-green { background: #00E676; box-shadow: 0 0 10px #00E676; }
+        .led.on-yellow { background: #FFD740; box-shadow: 0 0 10px #FFD740; animation: blink 0.1s infinite; }
+
+        .timer { font-size: 80px; font-weight: bold; color: #FF1744; font-family: monospace; text-shadow: 0 0 15px rgba(255, 23, 68, 0.5); margin: 0; line-height: 1; }
+
+        /* Secret Card */
+        .secret-card {
+            background: #111; border: 2px dashed #444; border-radius: 10px;
+            height: 280px; display: flex; justify-content: center; align-items: center; flex-direction: column;
+            margin: 20px 0; cursor: pointer; position: relative;
+        }
+        .hidden-content { display: none; width: 100%; height: 100%; flex-direction: column; justify-content: center; align-items: center; }
+        
+        @keyframes blink { 0% {opacity:1;} 50% {opacity:0.3;} 100% {opacity:1;} }
+        
+        .role-tag { padding: 5px 10px; border-radius: 5px; font-size: 14px; margin-right: 5px; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <a href="index.html" style="color:#aaa; text-decoration:none; position:absolute; top:20px; left:20px;">⬅ ออก</a>
+    <button onclick="document.getElementById('rulesModal').style.display='block'" style="position:absolute; top:20px; right:20px; background:none; border:2px solid #aaa; color:#aaa; width:35px; height:35px; border-radius:50%; font-weight:bold; font-size:20px;">?</button>
+    
+    <h1 style="font-family:'Black Ops One'; letter-spacing:2px; margin-top:50px; margin-bottom:5px; color:#f44336;">TRAITOR</h1>
+    <div style="font-size:12px; color:#777; letter-spacing: 5px;">WARZONE EDITION</div>
+
+    <div id="step1" class="card" style="display:block;">
+        <p>จำนวนผู้เล่น:</p>
+        <input type="number" id="numPlayersInput" value="4" min="3" style="width:100px; padding:10px; text-align:center; background:#333; border:none; color:white; font-size:20px;">
+        <br><br>
+        <button onclick="goToNames()" style="padding:15px 40px; background:#2979FF; color:white; border:none; border-radius:10px; font-size:18px;">ต่อไป ➔</button>
+    </div>
+
+    <div id="step2" class="card">
+        <p>กรอกชื่อสมาชิก:</p>
+        <div id="nameList"></div>
+        <br>
+        <button onclick="assignRoles()" style="padding:15px 40px; background:#D32F2F; color:white; border:none; border-radius:50px; font-size:20px; font-weight:bold; box-shadow: 0 5px 15px rgba(211, 47, 47, 0.4);">เริ่มเกม 🎲</button>
+    </div>
+
+    <div id="roleReveal" class="card">
+        <h2 id="pTurnName" style="color:#FFD740;">ชื่อผู้เล่น...</h2>
+        
+        <div class="secret-card" id="secretCard"
+             ontouchstart="showSecret()" ontouchend="hideSecret()" 
+             onmousedown="showSecret()" onmouseup="hideSecret()">
+            
+            <div id="cardCover">
+                <div style="font-size:60px;">🔒</div>
+                <div style="color:#888; margin-top:10px; font-weight:bold;">TOP SECRET</div>
+                <div style="font-size:12px; color:#555;">(กดค้างเพื่อดูบทบาท)</div>
+            </div>
+
+            <div id="cardContent" class="hidden-content">
+                <div id="roleIcon" style="font-size:50px;"></div>
+                <div id="roleName" style="font-size:32px; font-weight:bold; margin:10px 0;">...</div>
+                <div id="roleDesc" style="font-size:16px; color:#ccc; padding:0 20px; line-height: 1.5;">...</div>
+            </div>
+        </div>
+        
+        <button onclick="nextPlayer()" style="padding:15px; width:100%; background:#00C853; color:black; border:none; border-radius:10px; font-weight:bold;">จำได้แล้ว (ส่งต่อ) ➔</button>
+    </div>
+
+    <div id="gameLoop" style="display:none;">
+        <div class="timer" id="timeDisplay">45.00</div>
+        
+        <div class="bomb-console">
+            <div class="led-bar">
+                <div id="led1" class="led on-red"></div>
+                <div id="led2" class="led on-red"></div>
+                <div id="led3" class="led on-red"></div>
+            </div>
+
+            <button id="nukeBtn" class="btn-nuke" onclick="pressNuke()">
+                <span>PRESS</span>
+            </button>
+            
+            <div id="coverPanel" class="cover-panel">
+                <button id="btnOpen" class="handle-btn btn-open" onclick="startOpening()">OPEN</button>
+                <button id="btnClose" class="handle-btn btn-close" onclick="startClosing()">CLOSE!</button>
+            </div>
+        </div>
+
+        <p id="statusMsg" style="color:#777; font-size:14px;">ระบบล็อกอยู่: ต้องเปิดฝาก่อน</p>
+    </div>
+
+    <div id="whoPressed" class="card">
+        <h2 style="color:#FF1744;">💥 มีคนกดปุ่ม!</h2>
+        <p>ใครเป็นคนกด?</p>
+        <div id="playerListBtns"></div>
+    </div>
+
+    <div id="result" class="card">
+        <div id="resIcon" style="font-size:60px;"></div>
+        <h1 id="resTitle">...</h1>
+        <div id="resDesc" style="font-size:18px; line-height:1.6;">...</div>
+        
+        <div style="margin-top:20px; border-top:1px solid #333; padding-top:10px;">
+            <div style="font-size:14px; color:#777; margin-bottom:10px;">บทบาททุกคน:</div>
+            <div id="roleList" style="text-align:left; font-size:14px;"></div>
+        </div>
+        
+        <button onclick="location.reload()" style="padding:15px; width:100%; margin-top:20px; background:#2979FF; color:white; border:none; border-radius:10px;">เล่นใหม่ 🔄</button>
+    </div>
+
+    <div id="rulesModal" style="display:none; position:fixed; z-index:100; left:0; top:0; width:100%; height:100%; background:rgba(0,0,0,0.9); overflow:auto;">
+        <div style="background:#222; margin:10% auto; padding:20px; width:85%; border-radius:10px; text-align:left; border:1px solid #444;">
+            <span onclick="document.getElementById('rulesModal').style.display='none'" style="float:right; font-size:28px; cursor:pointer;">&times;</span>
+            <h2 style="color:#FFD740; margin-top:0;">📖 กติกา & บทบาท</h2>
+            <p><strong>เป้าหมาย:</strong> กดปุ่ม หรือ ยื้อเวลา ตามบทบาทที่ได้รับ</p>
+            <hr style="border-color:#444;">
+            <div style="margin-bottom:10px;"><span class="role-tag" style="background:#00E676; color:black;">Hero</span> กดแล้วรอดทุกคน</div>
+            <div style="margin-bottom:10px;"><span class="role-tag" style="background:#FF1744;">Traitor</span> กดแล้วตัวเองรอด/เพื่อนตาย</div>
+            <div style="margin-bottom:10px;"><span class="role-tag" style="background:#E040FB;">Fool</span> เห็นตัวเองเป็น Hero แต่กดแล้วตายหมู่</div>
+            <div style="margin-bottom:10px;"><span class="role-tag" style="background:#00B0FF;">Martyr</span> กดแล้วทุกคนรอด/ตัวเองตาย</div>
+            <div style="margin-bottom:10px;"><span class="role-tag" style="background:#FF6F00;">Bomber</span> ห้ามใครกด! เวลาหมด = Bomber ชนะคนเดียว</div>
+            <div style="margin-bottom:10px;"><span class="role-tag" style="background:#FFD740; color:black;">Gambler</span> กดแล้ว 50/50 รอดหมด/ตายหมด</div>
+            <div style="margin-bottom:10px;"><span class="role-tag" style="background:#5D4037;">Psychopath</span> กดแล้วตายหมู่ทันที</div>
+            <div style="margin-bottom:10px;"><span class="role-tag" style="background:#607D8B;">Civilian</span> กดแล้วตายคนเดียว</div>
+        </div>
+    </div>
+
+    <script>
+        // --- Game Config & Logic ---
+        let numPlayers = 4;
+        let playerNames = [];
+        let roles = []; // เก็บ Role ID
+        let displayRoles = []; // เก็บสิ่งที่ผู้เล่นเห็น
+        
+        // Role IDs Mapping:
+        // 0=Civilian, 1=Hero, 2=Traitor, 3=Fool, 4=Martyr, 5=Bomber, 6=Gambler, 7=Psychopath
+        
+        let current = 0;
+        let timeLeft = 45;
+        let interval;
+        let openInterval;
+        let openProgress = 0; // 0 to 100
+        let isReady = false;
+
+        // Step 1 -> 2
+        function goToNames() {
+            numPlayers = parseInt(document.getElementById('numPlayersInput').value);
+            let html = '';
+            for(let i=0; i<numPlayers; i++) {
+                html += `<input type="text" id="pName${i}" class="name-input" placeholder="ชื่อคนที่ ${i+1}" autocomplete="off">`;
+            }
+            document.getElementById('nameList').innerHTML = html;
+            document.getElementById('step1').style.display = 'none';
+            document.getElementById('step2').style.display = 'block';
+        }
+
+        // --- Role Assignment System ---
+        function assignRoles() {
+            // Get Names
+            playerNames = [];
+            for(let i=0; i<numPlayers; i++) {
+                let val = document.getElementById(`pName${i}`).value;
+                playerNames.push(val.trim() || `P${i+1}`);
+            }
+
+            roles = Array(numPlayers).fill(0);
+            displayRoles = Array(numPlayers).fill(0);
+            let idx = Array.from({length: numPlayers}, (_, i) => i);
+            idx.sort(() => Math.random() - 0.5);
+
+            // 1. Guarantee Hero & Traitor
+            let heroIdx = idx.shift();
+            let traitorIdx = idx.shift();
+
+            setRole(heroIdx, 1, "🦸‍♂️ Hero", "กดปุ่มเพื่อช่วยทุกคน! (Win-Win)", "#00E676", "🦸‍♂️");
+            setRole(traitorIdx, 2, "😈 Traitor", "แย่งกดปุ่ม! ตัวเองรอด/เพื่อนตาย", "#FF1744", "😈");
+
+            // 2. Random Pool for remaining
+            // Pool: Fool, Martyr, Bomber, Gambler, Psychopath, Civilian(x2 for weight)
+            let pool = [3, 4, 5, 6, 7, 0, 0]; 
+            pool.sort(() => Math.random() - 0.5);
+
+            idx.forEach(i => {
+                let rId = pool.length > 0 ? pool.pop() : 0; // ถ้า pool หมด ให้เป็น Civilian
+                
+                if (rId === 3) { // Fool
+                    roles[i] = 3;
+                    // Fool เห็นตัวเองเป็น Hero
+                    displayRoles[i] = {name: "🦸‍♂️ Hero", desc: "กดปุ่มเพื่อช่วยทุกคน! (Win-Win)", color: "#00E676", icon: "🦸‍♂️"};
+                } else if (rId === 4) { // Martyr
+                    setRole(i, 4, "🕊️ Martyr", "ผู้เสียสละ: กดแล้วทุกคนรอด แต่คุณตาย!", "#00B0FF", "🕊️");
+                } else if (rId === 5) { // Bomber
+                    setRole(i, 5, "💣 Bomber", "ขัดขวางทุกคน! อย่าให้ใครกดจนหมดเวลา = คุณชนะ", "#FF6F00", "💣");
+                } else if (rId === 6) { // Gambler
+                    setRole(i, 6, "🎲 Gambler", "นักพนัน: กดแล้ววัดดวง 50/50 (รอดหมด/ตายหมด)", "#FFD740", "🎲");
+                } else if (rId === 7) { // Psychopath
+                    setRole(i, 7, "🔪 Psycho", "โรคจิต: กดแล้วตายหมู่ทันที (แค่ชอบความวินาศ)", "#5D4037", "🔪");
+                } else { // Civilian
+                    setRole(i, 0, "😱 Civilian", "ห้ามกด! ป้องกันตัวเองด้วยการ 'ปิดฝา' ใส่คนอื่น", "#90A4AE", "😱");
+                }
+            });
+
+            current = 1;
+            document.getElementById('step2').style.display = 'none';
+            document.getElementById('roleReveal').style.display = 'block';
+            updateRoleUI();
+        }
+
+        function setRole(index, id, name, desc, color, icon) {
+            roles[index] = id;
+            displayRoles[index] = {name: name, desc: desc, color: color, icon: icon};
+        }
+
+        function updateRoleUI() {
+            document.getElementById('pTurnName').innerText = playerNames[current-1];
+            let info = displayRoles[current-1];
+            document.getElementById('roleName').innerText = info.name;
+            document.getElementById('roleName').style.color = info.color;
+            document.getElementById('roleDesc').innerText = info.desc;
+            document.getElementById('roleIcon').innerText = info.icon;
+        }
+
+        function showSecret() {
+            document.getElementById('cardCover').style.display = 'none';
+            document.getElementById('cardContent').style.display = 'flex';
+        }
+
+        function hideSecret() {
+            document.getElementById('cardContent').style.display = 'none';
+            document.getElementById('cardCover').style.display = 'block';
+        }
+
+        function nextPlayer() {
+            if (current < numPlayers) {
+                current++;
+                updateRoleUI();
+            } else {
+                // เก็บข้อมูลคนแรกไว้โชว์ตอนจบ
+                startGame();
+            }
+        }
+
+        // --- GAMEPLAY & COVER MECHANIC ---
+        function startGame() {
+            document.getElementById('roleReveal').style.display = 'none';
+            document.getElementById('gameLoop').style.display = 'block';
+            
+            interval = setInterval(() => {
+                timeLeft -= 0.01;
+                document.getElementById('timeDisplay').innerText = timeLeft.toFixed(2);
+                if (timeLeft <= 0) {
+                    clearInterval(interval);
+                    document.getElementById('timeDisplay').innerText = "0.00";
+                    showResult(null); // Time Out
+                }
+            }, 10);
+        }
+
+        const cover = document.getElementById('coverPanel');
+        const btnOpen = document.getElementById('btnOpen');
+        const btnClose = document.getElementById('btnClose');
+        const nukeBtn = document.getElementById('nukeBtn');
+        const leds = document.querySelectorAll('.led');
+        const msg = document.getElementById('statusMsg');
+
+        function startOpening() {
+            if(isReady) return;
+            
+            // เริ่มเปิด (Animation via JS interval for control)
+            btnOpen.style.display = 'none';
+            btnClose.style.display = 'block';
+            msg.innerText = "กำลังเปิดระบบ... (1.5s)";
+            msg.style.color = "#FFD740";
+            
+            // ไฟกระพริบเหลือง
+            leds.forEach(l => l.className = 'led on-yellow');
+
+            openProgress = 0;
+            openInterval = setInterval(() => {
+                openProgress += 2; // Speed
+                cover.style.transform = `translateY(-${openProgress}%)`;
+
+                if (openProgress >= 100) {
+                    clearInterval(openInterval);
+                    finishOpening();
+                }
+            }, 20); // 20ms * 50 steps ~= 1s (ปรับ speed ตรง +=)
+            // เอาจริง 1.5s -> 1500ms / 20ms = 75 steps. So += 1.33
+            // ปรับให้ไวหน่อยเพื่อความมันส์
+        }
+
+        function startClosing() {
+            clearInterval(openInterval);
+            isReady = false;
+            
+            // ปิดทันที (Slam shut)
+            cover.style.transform = `translateY(0%)`;
+            
+            btnOpen.style.display = 'block';
+            btnClose.style.display = 'none';
+            nukeBtn.classList.remove('active');
+            
+            msg.innerText = "ระบบถูกปิด! (ปลอดภัย)";
+            msg.style.color = "#777";
+            leds.forEach(l => l.className = 'led on-red');
+        }
+
+        function finishOpening() {
+            isReady = true;
+            msg.innerText = "!!! READY TO FIRE !!!";
+            msg.style.color = "#FF1744";
+            msg.style.fontWeight = "bold";
+            nukeBtn.classList.add('active');
+            leds.forEach(l => l.className = 'led on-green');
+        }
+
+        function pressNuke() {
+            if(!isReady) return;
+            
+            clearInterval(interval);
+            document.getElementById('gameLoop').style.display = 'none';
+            document.getElementById('whoPressed').style.display = 'block';
+            
+            let html = "";
+            for(let i=0; i<numPlayers; i++) {
+                html += `<button style="width:100%; padding:15px; margin:5px 0; background:#333; color:white; border:none; font-size:18px; border-radius:5px;" onclick="showResult(${i})">${playerNames[i]}</button>`;
+            }
+            document.getElementById('playerListBtns').innerHTML = html;
+        }
+
+        // --- RESULTS ---
+        function showResult(idx) {
+            document.getElementById('whoPressed').style.display = 'none';
+            document.getElementById('gameLoop').style.display = 'none';
+            document.getElementById('result').style.display = 'block';
+
+            let title = document.getElementById('resTitle');
+            let desc = document.getElementById('resDesc');
+            let icon = document.getElementById('resIcon');
+
+            // List Roles
+            let html = "";
+            roles.forEach((r, i) => {
+                let realRole = getRealRoleInfo(r);
+                let extra = r===3 ? " (โดนหลอก)" : "";
+                let mark = (idx === i) ? "👈 คนกด" : "";
+                let hl = (idx === i) ? "background:#333; padding:5px; border-radius:5px;" : "";
+                html += `<div style="color:${realRole.color}; ${hl} margin-bottom:5px;">${playerNames[i]}: ${realRole.name}${extra} ${mark}</div>`;
+            });
+            document.getElementById('roleList').innerHTML = html;
+
+            // Decision Logic
+            if (idx === null) {
+                // หมดเวลา
+                // Check if Bomber exists
+                let bomberWin = roles.includes(5);
+                if (bomberWin) {
+                    document.body.style.background = "#FF6F00";
+                    icon.innerText = "💣";
+                    title.innerText = "Bomber ชนะ!";
+                    desc.innerHTML = "เวลาหมด! ระเบิดทำงานตามแผนของ Bomber<br><strong>Bomber รอดคนเดียว</strong>";
+                } else {
+                    document.body.style.background = "#b71c1c";
+                    icon.innerText = "☠️";
+                    title.innerText = "ตายหมู่!";
+                    desc.innerHTML = "หมดเวลา! ไม่มีใครกล้ากด<br><strong>(หมดแก้วทุกคน!)</strong>";
+                }
+            } else {
+                let role = roles[idx];
+                let pName = playerNames[idx];
+
+                if (role === 1) { // Hero
+                    winScreen("#00C853", "🎉", "รอดตาย!", `${pName} คือ Hero!<br><strong>ทุกคนรอดปลอดภัย</strong>`);
+                } else if (role === 2) { // Traitor
+                    winScreen("#D50000", "😈", "Traitor ชนะ!", `${pName} เป็น Traitor<br><strong>${pName} รอดคนเดียว!</strong>`);
+                } else if (role === 3) { // Fool
+                    winScreen("#AA00FF", "🤡", "ตายหมู่!", `${pName} โดนหลอกว่าเป็น Hero<br><strong>ระเบิดบึ้ม! ตายหมด!</strong>`);
+                } else if (role === 4) { // Martyr
+                    winScreen("#00B0FF", "🕊️", "ผู้เสียสละ!", `${pName} ยอมตายเพื่อทุกคน<br><strong>ทุกคนรอด (ยกเว้น ${pName})</strong>`);
+                } else if (role === 5) { // Bomber Press (Fail)
+                    winScreen("#3E2723", "🤦‍♂️", "Bomber พลาด!", `${pName} อดใจไม่ไหวไปกดปุ่ม<br><strong>ตายหมู่! (Bomber ดื่ม x2)</strong>`);
+                } else if (role === 6) { // Gambler
+                    let win = Math.random() > 0.5;
+                    if(win) winScreen("#FFD740", "🎰", "JACKPOT!", `${pName} ดวงดี!<br><strong>ทุกคนรอด!</strong>`);
+                    else winScreen("#3E2723", "💸", "เกลือแดก!", `${pName} ดวงซวย!<br><strong>ตายหมู่!</strong>`);
+                } else if (role === 7) { // Psychopath
+                    winScreen("#1a1a1a", "🔪", "Psycho Win!", `${pName} อยากเห็นโลกมอดไหม้<br><strong>ตายหมู่สมใจอยาก!</strong>`);
+                } else { // Civilian
+                    winScreen("#455A64", "🤦‍♂️", "ตื่นตูม!", `${pName} สติแตกกดปุ่ม<br><strong>${pName} ตายคนเดียว</strong>`);
+                }
+            }
+        }
+
+        function winScreen(bg, ico, tit, txt) {
+            document.body.style.background = bg;
+            document.getElementById('resIcon').innerText = ico;
+            document.getElementById('resTitle').innerText = tit;
+            document.getElementById('resDesc').innerHTML = txt;
+        }
+
+        function getRealRoleInfo(id) {
+            if(id==0) return {name:"Civilian", color:"#90A4AE"};
+            if(id==1) return {name:"Hero", color:"#00E676"};
+            if(id==2) return {name:"Traitor", color:"#FF1744"};
+            if(id==3) return {name:"Fool", color:"#E040FB"};
+            if(id==4) return {name:"Martyr", color:"#00B0FF"};
+            if(id==5) return {name:"Bomber", color:"#FF6F00"};
+            if(id==6) return {name:"Gambler", color:"#FFD740"};
+            if(id==7) return {name:"Psycho", color:"#5D4037"};
+            return {name:"Unknown", color:"#fff"};
+        }
+    </script>
+</body>
+</html>

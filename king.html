@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>The King 👑</title>
+    <style>
+        body { background: #1b5e20; color: white; font-family: sans-serif; text-align: center; padding: 20px; display: flex; flex-direction: column; height: 90vh; justify-content: center; }
+        .card-area { 
+            background: white; color: black; width: 220px; height: 320px; margin: 0 auto; 
+            border-radius: 15px; display: flex; flex-direction: column; justify-content: center; 
+            align-items: center; box-shadow: 0 10px 30px rgba(0,0,0,0.5); cursor: pointer; 
+            transition: transform 0.2s; position: relative;
+        }
+        .card-area:active { transform: scale(0.95); }
+        .card-number { font-size: 80px; font-weight: bold; }
+        .card-suit { font-size: 40px; }
+        .rule-box { margin-top: 30px; background: rgba(0,0,0,0.5); padding: 20px; border-radius: 10px; min-height: 100px; }
+        h1 { margin-bottom: 5px; text-shadow: 2px 2px 4px black; }
+        .btn-reset { background: #d32f2f; border: none; padding: 10px 20px; color: white; margin-top: 20px; border-radius: 5px; cursor: pointer; }
+    </style>
+</head>
+<body>
+    <a href="index.html" style="color:rgba(255,255,255,0.7); text-decoration:none; position:absolute; top:20px; left:20px;">⬅ กลับ</a>
+    
+    <h1>👑 The King</h1>
+    <p style="font-size:14px; opacity:0.8;">แตะที่ไพ่เพื่อจั่ว (เหลือ <span id="deckCount">52</span> ใบ)</p>
+
+    <div class="card-area" onclick="drawCard()" id="cardView">
+        <div style="font-size: 20px; color: #555;">แตะเพื่อจั่ว</div>
+        <div style="font-size: 50px;">🂠</div>
+    </div>
+
+    <div class="rule-box">
+        <h2 id="ruleTitle" style="color:#FFD54F; margin:0;">คำสั่ง...</h2>
+        <p id="ruleDesc" style="font-size:18px;">จั่วไพ่เพื่อเริ่มเกม</p>
+    </div>
+
+    <button class="btn-reset" onclick="resetDeck()">สับไพ่ใหม่</button>
+
+    <script>
+        const suits = ['♠', '♥', '♣', '♦'];
+        const values = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+        
+        // กฎของแต่ละใบ (King's Cup Rules)
+        const rules = {
+            'A': { t: 'Waterfall (น้ำตก)', d: 'ทุกคนเริ่มดื่มพร้อมกัน ห้ามหยุดจนกว่าคนทางขวาจะหยุด' },
+            '2': { t: 'You (สั่งเพื่อน)', d: 'ชี้คนอื่น 1 คน ให้ดื่ม' },
+            '3': { t: 'Me (ฉันเอง)', d: 'คนจับไพ่ ดื่มเอง 1 แก้ว' },
+            '4': { t: 'Floor (พื้น)', d: 'ทุกคนรีบแตะพื้น ใครช้าสุดดื่ม' },
+            '5': { t: 'Guys (ผู้ชาย)', d: 'ผู้ชายทุกคนในวง ดื่ม!' },
+            '6': { t: 'Chicks (ผู้หญิง)', d: 'ผู้หญิงทุกคนในวง ดื่ม!' },
+            '7': { t: 'Heaven (สวรรค์)', d: 'ทุกคนรีบชูมือขึ้นฟ้า ใครช้าสุดดื่ม' },
+            '8': { t: 'Mate (คู่หู)', d: 'เลือกเพื่อน 1 คน มาดื่มเป็นเพื่อน (ต่อไปเราดื่ม เขาต้องดื่มด้วย มีผลทั้งเกม ไม่สามารถเลือกคนซ้ำได้ )' },
+            '9': { t: 'Rhyme (คำคล้อง)', d: 'พูดคำต่อท้ายกันไปเรื่อยๆ ใครพูดไม่ได้ดื่ม' },
+            '10': { t: 'Categories (หมวดหมู่)', d: 'เลือกหมวด (เช่น ยี่ห้อรถ) แล้วบอกชื่อวนไป ใครซ้ำ/นึกไม่ออก ดื่ม' },
+            'J': { t: 'Thumb Master', d: 'คนจับไพ่เป็น Thumb Master ถ้าเราวางนิ้วโป้งบนโต๊ะเมื่อไหร่ ใครวางตามช้าสุดดื่ม(ทั้งเกม จนกว่า J ตัวใหม่จะออกและจะย้ายไปที่ผู้เล่นคนนั้นทันที)' },
+            'Q': { t: 'Questions (คำถาม)', d: 'ถามคำถามคนอื่น ใครเผลอตอบดื่ม (ต้องตอบด้วยคำถามกลับเท่านั้น และผลของการ์ดจะคงอยู่ทั้งเกม จนกว่า Q ต่อไปจะออกจะย้ายไปที่ผู้เล่นคนนั้นทันที)' },
+            'K': { t: 'King (ราชา)', d: 'เทเหล้าของตัวเองลง "แก้วกลาง" (ใครได้ K ใบสุดท้าย ดื่มแก้วกลางหมดแก้ว!)' }
+        };
+
+        let deck = [];
+
+        function createDeck() {
+            deck = [];
+            for(let s of suits) {
+                for(let v of values) {
+                    deck.push({ val: v, suit: s });
+                }
+            }
+            // Shuffle
+            deck.sort(() => Math.random() - 0.5);
+            document.getElementById('deckCount').innerText = deck.length;
+            resetUI();
+        }
+
+        function drawCard() {
+            if(deck.length === 0) return alert("ไพ่หมดสำรับแล้ว! กดสับไพ่ใหม่");
+
+            const card = deck.pop();
+            const color = (card.suit === '♥' || card.suit === '♦') ? 'red' : 'black';
+            const rule = rules[card.val];
+
+            // Render Card
+            const html = `
+                <div style="position:absolute; top:10px; left:10px; font-size:24px; color:${color}">${card.val}${card.suit}</div>
+                <div class="card-number" style="color:${color}">${card.val}</div>
+                <div class="card-suit" style="color:${color}">${card.suit}</div>
+                <div style="position:absolute; bottom:10px; right:10px; font-size:24px; color:${color}; transform:rotate(180deg)">${card.val}${card.suit}</div>
+            `;
+            document.getElementById('cardView').innerHTML = html;
+            
+            // Render Rule
+            document.getElementById('ruleTitle').innerText = rule.t;
+            document.getElementById('ruleDesc').innerText = rule.d;
+            document.getElementById('deckCount').innerText = deck.length;
+
+            // Effect
+            if(card.val === 'K') alert("👑 ราชามาแล้ว! เทเหล้าใส่แก้วกลางเดี๋ยวนี้!");
+        }
+
+        function resetUI() {
+            document.getElementById('cardView').innerHTML = `<div style="font-size:20px; color:#555;">แตะเพื่อจั่ว</div><div style="font-size:50px;">🂠</div>`;
+            document.getElementById('ruleTitle').innerText = "คำสั่ง...";
+            document.getElementById('ruleDesc').innerText = "จั่วไพ่เพื่อเริ่มเกม";
+        }
+
+        function resetDeck() {
+            createDeck();
+            alert("สับไพ่เรียบร้อย!");
+        }
+
+        createDeck(); // Init
+    </script>
+</body>
+</html>

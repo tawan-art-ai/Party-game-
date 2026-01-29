@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+    <title>Insider: ศึกจับคนเนียน 🕵️</title>
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;600;800&display=swap" rel="stylesheet">
+    <style>
+        /* --- CSS เดิม (ไม่แตะ) --- */
+        body { background: #0f0c29; background: linear-gradient(to right, #24243e, #302b63, #0f0c29); color: white; font-family: 'Kanit', sans-serif; margin: 0; min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; overflow-x: hidden; }
+        .container { width: 90%; max-width: 600px; padding: 20px; }
+        h1 { font-size: 40px; margin: 0 0 10px 0; color: #ff0055; text-shadow: 0 0 10px rgba(255, 0, 85, 0.6); letter-spacing: 2px; }
+        .box { background: rgba(255, 255, 255, 0.1); backdrop-filter: blur(10px); border-radius: 20px; padding: 30px; border: 1px solid rgba(255, 255, 255, 0.1); box-shadow: 0 10px 30px rgba(0,0,0,0.5); margin-bottom: 20px; }
+        input, select { padding: 15px; width: 70%; border-radius: 50px; border: none; background: rgba(0,0,0,0.3); color: white; font-size: 18px; text-align: center; margin-bottom: 10px; font-family: 'Kanit'; }
+        select { width: 80%; cursor: pointer; }
+        button { padding: 15px 30px; font-size: 20px; font-weight: bold; border: none; border-radius: 50px; cursor: pointer; transition: 0.2s; font-family: 'Kanit'; width: 100%; margin-top: 10px; }
+        .btn-add { background: #00E676; color: #000; }
+        .btn-start { background: #ff0055; color: #fff; box-shadow: 0 0 20px rgba(255,0,85,0.4); }
+        .btn-next { background: #2196F3; color: #fff; }
+        .btn-reveal { background: #FFD740; color: #000; }
+        button:active { transform: scale(0.95); }
+        .role-card { display: none; animation: fadeIn 0.5s; }
+        .role-title { font-size: 30px; font-weight: bold; margin-bottom: 10px; }
+        .secret-word { font-size: 40px; color: #FFD740; font-weight: 800; margin: 20px 0; border: 2px dashed rgba(255,255,255,0.3); padding: 10px;}
+        .instruction { color: #aaa; font-size: 16px; margin-bottom: 20px; }
+        .role-master { color: #00E676; }
+        .role-insider { color: #ff0055; }
+        .role-common { color: #bbb; }
+        .timer { font-size: 80px; font-weight: bold; font-family: monospace; margin: 10px 0; }
+        .timer.panic { color: #ff0055; animation: shake 0.5s infinite; }
+        .player-tag { display: inline-block; background: rgba(255,255,255,0.2); padding: 5px 15px; border-radius: 20px; margin: 5px; font-size: 14px; }
+        .back-btn { position: absolute; top: 20px; left: 20px; color: rgba(255,255,255,0.5); text-decoration: none; font-size: 20px; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes shake { 0% {transform: rotate(1deg);} 50% {transform: rotate(-1deg);} 100% {transform: rotate(1deg);} }
+
+        /* --- CSS ใหม่สำหรับปุ่ม ? และหน้าต่างกติกา --- */
+        .help-btn {
+            position: absolute; top: 20px; right: 20px;
+            width: 40px; height: 40px;
+            background: rgba(255,255,255,0.1); border-radius: 50%;
+            color: white; display: flex; align-items: center; justify-content: center;
+            font-weight: bold; cursor: pointer; border: 1px solid rgba(255,255,255,0.3);
+            font-size: 20px; z-index: 100; backdrop-filter: blur(5px);
+        }
+        #helpModal {
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.95); z-index: 200;
+            justify-content: center; align-items: center; padding: 20px; box-sizing: border-box;
+        }
+        .modal-content {
+            background: #1E1E24; padding: 25px; border-radius: 20px;
+            max-width: 500px; width: 100%; max-height: 80vh; overflow-y: auto;
+            border: 1px solid #ff0055; text-align: left; position: relative;
+        }
+        .modal-content h2 { margin-top: 0; color: #ff0055; text-align: center; }
+        .role-desc { margin-bottom: 15px; padding: 15px; background: rgba(255,255,255,0.05); border-radius: 10px; font-size: 14px; line-height: 1.5; }
+    </style>
+</head>
+<body>
+
+    <a href="index.html" class="back-btn">⬅ Menu</a>
+    
+    <div class="help-btn" onclick="toggleHelp()">?</div>
+
+    <div id="helpModal" onclick="toggleHelp()">
+        <div class="modal-content" onclick="event.stopPropagation()">
+            <h2>กติกา Insider 🕵️</h2>
+            
+            <div class="role-desc" style="border-left: 4px solid #00E676;">
+                <strong style="color:#00E676">👑 MASTER (มาสเตอร์)</strong><br>
+                - รู้คำตอบ<br>
+                - หน้าที่: ตอบคำถามเพื่อนว่า <b>"ใช่"</b>, <b>"ไม่ใช่"</b> หรือ <b>"ไม่ทราบ"</b> เท่านั้น<br>
+                - ต้องตอบตามความจริง
+            </div>
+
+            <div class="role-desc" style="border-left: 4px solid #ff0055;">
+                <strong style="color:#ff0055">👹 INSIDER (คนเนียน)</strong><br>
+                - รู้คำตอบเหมือน Master<br>
+                - หน้าที่: ต้องเนียนเป็นชาวบ้าน แกล้งถามคำถามเพื่อ <b>"ชี้ทาง"</b> ให้เพื่อนทายถูก<br>
+                - แต่ต้องระวัง! อย่าให้ใครจับได้ว่าเรารู้คำตอบแล้ว
+            </div>
+
+            <div class="role-desc" style="border-left: 4px solid #bbb;">
+                <strong style="color:#bbb">🧑 COMMONS (ชาวบ้าน)</strong><br>
+                - ไม่รู้อะไรเลย<br>
+                - หน้าที่: รุมถาม Master เพื่อหาคำตอบให้เจอภายในเวลาที่กำหนด
+            </div>
+
+            <div style="font-size:14px; color:#ccc; margin-top:10px; padding:10px; background:rgba(0,0,0,0.2); border-radius:10px;">
+                <b>ลำดับการเล่น:</b><br>
+                1. แจกบทบาท (ทุกคนดูบทตัวเอง)<br>
+                2. จับเวลา 5 นาที รุมถาม Master เพื่อหาคำตอบ<br>
+                3. ถ้าทาย <b>"ถูก"</b> -> โหวตหาตัว Insider (ถ้าจับได้ ชาวบ้านชนะ / จับผิด Insider ชนะ)<br>
+                4. ถ้าทาย <b>"ผิด"</b> หรือหมดเวลา -> แพ้ยกวง (ทุกคนดื่ม)
+            </div>
+            
+            <button class="btn-start" onclick="toggleHelp()" style="margin-top:20px;">เข้าใจแล้ว!</button>
+        </div>
+    </div>
+
+    <div class="container">
+        <h1>INSIDER</h1>
+        <p style="color:#aaa; margin-top:-10px;">จับตอแหล แกะรอยคนรู้คำตอบ</p>
+
+        <div id="setupPhase" class="box">
+            <h3>1. เพิ่มผู้เล่น (4-8 คน)</h3>
+            <div style="display:flex; gap:10px; justify-content:center;">
+                <input type="text" id="playerName" placeholder="ชื่อเพื่อน..." onkeypress="handleEnter(event)">
+                <button class="btn-add" style="width:auto;" onclick="addPlayer()">+</button>
+            </div>
+            <div id="playerList" style="margin-top:20px;"></div>
+            
+            <hr style="border:0; border-top:1px solid rgba(255,255,255,0.1); margin:20px 0;">
+            
+            <h3>2. ตั้งเวลาจับผิด</h3>
+            <select id="timeSelect">
+                <option value="180">3 นาที (เร็ว)</option>
+                <option value="300" selected>5 นาที (ปกติ)</option>
+                <option value="420">7 นาที (นาน)</option>
+            </select>
+
+            <button id="startGameBtn" class="btn-start" onclick="prepareGame()" style="display:none; margin-top:30px;">เริ่มแจกบทบาท!</button>
+        </div>
+
+        <div id="revealPhase" class="box" style="display:none;">
+            <h2 id="turnName">ตาของ...</h2>
+            <div style="font-size:80px; margin:20px;">📱</div>
+            <p>ส่งโทรศัพท์ให้เพื่อน แล้วกดดูบทบาท</p>
+            <button class="btn-reveal" onclick="showRole()">กดเพื่อดูบทบาท (ห้ามให้คนอื่นเห็น)</button>
+        </div>
+
+        <div id="roleDisplay" class="box role-card">
+            <h2 id="roleName" class="role-title">ROLE</h2>
+            <div id="wordDisplay" class="secret-word">???</div>
+            <p id="roleInstruction" class="instruction">...</p>
+            <button class="btn-next" onclick="nextPlayer()">จำได้แล้ว (ส่งต่อ)</button>
+        </div>
+
+        <div id="gamePhase" class="box" style="display:none;">
+            <div style="font-size:14px; color:#aaa;">MASTER คือ</div>
+            <h2 id="masterNameDisplay" style="color:#00E676; margin-top:0;">NAME</h2>
+            
+            <div style="margin: 10px 0; padding: 10px; border: 1px dashed rgba(255,255,255,0.2); border-radius: 10px;">
+                <button onclick="toggleMasterSecret()" style="background:none; border:1px solid #777; color:#ccc; font-size:14px; padding:5px 15px; width:auto; margin:0;">
+                    👀 Master ลืมคำตอบ? (กดดู)
+                </button>
+                <div id="masterSecretShow" style="display:none; color:#FFD740; font-size:24px; font-weight:bold; margin-top:10px; animation: fadeIn 0.2s;">
+                    คำตอบ: <span id="masterSecretWord">XXX</span>
+                </div>
+            </div>
+
+            <div class="timer" id="timerDisplay">00:00</div>
+            
+            <div style="text-align:left; background:rgba(0,0,0,0.3); padding:15px; border-radius:10px; margin-bottom:20px;">
+                <small><strong>วิธีเล่น:</strong></small><br>
+                1. รุมถาม Master (ถามได้แค่ ใช่/ไม่ใช่)<br>
+                2. <strong>Master</strong> ตอบตามความจริง<br>
+                3. <strong>Insider</strong> รู้คำตอบ ต้องเนียนถามนำทางเพื่อน<br>
+                4. <strong>ชาวบ้าน</strong> ต้องทายคำตอบให้ถูกก่อนหมดเวลา
+            </div>
+
+            <button class="btn-add" onclick="endGame(true)">✅ ทายถูกแล้ว! (โหวตหา Insider)</button>
+            <button class="btn-start" style="background:#555;" onclick="endGame(false)">❌ ยอมแพ้ / หมดเวลา</button>
+        </div>
+
+        <div id="resultPhase" class="box" style="display:none;">
+            <h2 id="resultTitle">ผลสรุป</h2>
+            <div style="font-size:24px; margin:20px 0;">
+                คำตอบคือ: <span id="finalWord" style="color:#FFD740; font-weight:bold;">xxx</span>
+            </div>
+            <div style="font-size:20px; margin:20px 0;">
+                Insider คือ: <span id="finalInsider" style="color:#ff0055; font-weight:bold; font-size:30px;">xxx</span>
+            </div>
+            <hr style="border:0; border-top:1px solid rgba(255,255,255,0.2); margin:20px 0;">
+            <div id="punishmentText" style="font-size:18px; line-height:1.6;">
+                ...
+            </div>
+            <button class="btn-next" onclick="location.reload()">เล่นรอบใหม่</button>
+        </div>
+
+    </div>
+
+    <script>
+        // ฟังก์ชันเปิดปิดวิธีเล่น (เพิ่มใหม่)
+        function toggleHelp() {
+            const modal = document.getElementById('helpModal');
+            modal.style.display = (modal.style.display === 'flex') ? 'none' : 'flex';
+        }
+
+        // --- Logic เกมเดิม (เหมือนเดิม 100%) ---
+        const wordCategories = {
+            "ของกิน": ["กะเพราหมูกรอบ", "ต้มยำกุ้ง", "ส้มตำปูปลาร้า", "หมูกระทะ", "ชาบู", "พิซซ่า", "ข้าวเหนียวมะม่วง", "ทุเรียน", "แกงเขียวหวาน", "ข้าวขาหมู", "ขนมจีนน้ำยา", "ไข่เจียว", "มาม่า", "ปลากระป๋อง", "น้ำแข็งไส", "บิงซู", "ชานมไข่มุก", "หมูปิ้ง", "ไก่ย่าง", "ลาบหมู", "น้ำพริกปลาทู", "ผัดไทย", "ราดหน้า", "ก๋วยเตี๋ยวเรือ", "ลูกชิ้นทอด", "เฟรนช์ฟรายส์", "แฮมเบอร์เกอร์", "ไก่ทอด KFC", "โดนัท", "ซูชิ", "ปลาดิบ", "วาซาบิ", "กิมจิ", "หม่าล่า", "ปลาเผา", "ยำวุ้นเส้น", "ไข่ดาว", "ข้าวผัด", "คะน้าหมูกรอบ", "ต้มเลือดหมู", "ข้าวมันไก่", "ลอดช่อง", "ขนมครก", "กล้วยแขก", "โรตี", "สายไหม", "ทองหยิบ/ทองหยอด", "สังขยาฟักทอง", "หมูสะเต๊ะ", "ปูผัดผงกะหรี่"],
+            "สัตว์โลก": ["ช้าง", "หมา", "แมว", "สิงโต", "เสือ", "จระเข้", "งู", "ลิง", "ฮิปโป", "ยีราฟ", "ม้าลาย", "แพนด้า", "หมีควาย", "นกแก้ว", "นกเพนกวิน", "ฉลาม", "ปลาวาฬ", "โลมา", "เต่า", "กบ", "คางคก", "ไก่", "เป็ด", "ห่าน", "วัว", "ควาย", "หมู", "หนู", "แมลงสาบ", "ยุง", "มด", "ผึ้ง", "แมงมุม", "จิงโจ้", "โคอาล่า", "สลอธ", "กระต่าย", "กระรอก", "เม่น", "กิ้งก่า", "ตุ๊กแก", "จิ้งจก", "ไส้เดือน", "ปลานีโม่", "ม้าน้ำ", "แมงกะพรุน", "ปลาหมึก", "กุ้ง", "หอยทาก", "หนอน"],
+            "สิ่งของ": ["โทรศัพท์มือถือ", "กางเกงใน", "ถุงยางอนามัย", "แปรงสีฟัน", "ชักโครก", "ตู้เย็น", "ไมโครเวฟ", "พัดลม", "แอร์", "ทีวี", "รีโมท", "คอมพิวเตอร์", "เมาส์", "คีย์บอร์ด", "หูฟัง", "แว่นตา", "นาฬิกา", "รองเท้าแตะ", "ถุงเท้า", "ยกทรง", "หวี", "กระจก", "ลิปสติก", "ทิชชู่", "ผ้าอนามัย", "ไฟแช็ก", "บุหรี่", "ขวดเหล้า", "แก้วเก็บความเย็น", "หลอดไฟ", "ปลั๊กไฟ", "สายชาร์จ", "Power Bank", "กุญแจรถ", "หมวกกันน็อค", "ร่ม", "ไม้กวาด", "ไม้ถูพื้น", "ถังขยะ", "จาน/ชาม", "ช้อนส้อม", "หม้อหุงข้าว", "กระทะ", "เขียง", "มีด", "กรรไกร", "กรรไกรตัดเล็บ", "ไม้จิ้มฟัน", "ยาดม", "ยาหม่อง"],
+            "สถานที่": ["เซเว่น (7-11)", "โรงพัก", "โรงพยาบาล", "วัด", "โรงเรียน", "มหาวิทยาลัย", "ห้างสรรพสินค้า", "ตลาดนัด", "ร้านเหล้า/ผับ", "สวนสนุก", "สวนสัตว์", "ทะเล", "ภูเขา", "น้ำตก", "ห้องน้ำ", "ห้องนอน", "ห้องครัว", "นรก", "สวรรค์", "ดาวอังคาร", "ดวงจันทร์", "สนามบิน", "บนเครื่องบิน", "ในรถ", "ปั๊มน้ำมัน", "โรงหนัง", "ร้านหมูกระทะ", "ร้านตัดผม", "ธนาคาร", "ไปรษณีย์", "ศาลพระภูมิ", "บ้านผีสิง", "คุก", "สถานีรถไฟ", "ป้ายรถเมล์", "วินมอไซค์", "ร้านนวด", "ฟิตเนส", "สระว่ายน้ำ", "สนามบอล"],
+            "บุคคล/อาชีพ": ["ตำรวจ", "ทหาร", "หมอ", "พยาบาล", "ครู", "พระ", "สัปเหร่อ", "วินมอไซค์", "กระเป๋ารถเมล์", "ยาม (รปภ.)", "แม่บ้าน", "นักเรียน", "นักการเมือง", "นายก", "ดารา", "นักร้อง", "ดีเจ", "บาร์เทนเดอร์", "เด็กเสิร์ฟ", "พ่อครัว (เชฟ)", "นักบิน", "แอร์โฮสเตส", "โจร", "ขอทาน", "คนบ้า", "ผี/วิญญาณ", "ซานตาคลอส", "สไปเดอร์แมน", "แบทแมน", "โดราเอมอน", "ชินจัง", "โงกุน", "ลูฟี่", "โคนัน", "แจ็ค แฟนฉัน", "พี่ตูน Bodyslam", "ลิซ่า BLACKPINK", "ลุงตู่", "ปารีณา", "พระมหาไพรวัลย์"],
+            "การกระทำ/อาการ": ["จูบ", "กอด", "ตบหน้า", "ร้องไห้", "หัวเราะ", "ตด", "เรอ", "อ้วก", "ขี้/อึ", "ฉี่", "อาบน้ำ", "แปรงฟัน", "แคะขี้มูก", "แคะหู", "ตัดเล็บ", "เกาตูด", "เต้น", "ร้องเพลง", "นอนกรน", "ละเมอ", "ผีอำ", "อกหัก", "ถูกหวย", "รถชน", "ไฟไหม้", "จมน้ำ", "เป็นเมนส์", "ท้องเสีย", "เมาค้าง", "หาว"]
+        };
+
+        let allWords = [];
+        for (let cat in wordCategories) {
+            allWords = allWords.concat(wordCategories[cat]);
+        }
+
+        let players = [];
+        let roles = {}; 
+        let currentTurn = 0;
+        let secretWord = "";
+        let timerInterval;
+
+        function handleEnter(e) { if (e.key === 'Enter') addPlayer(); }
+
+        function addPlayer() {
+            let input = document.getElementById('playerName');
+            let name = input.value.trim();
+            if (name) {
+                players.push(name);
+                input.value = "";
+                renderPlayers();
+            }
+        }
+
+        function renderPlayers() {
+            let list = document.getElementById('playerList');
+            list.innerHTML = players.map(p => `<span class="player-tag">${p}</span>`).join('');
+            
+            let btn = document.getElementById('startGameBtn');
+            if (players.length >= 4) {
+                btn.style.display = 'inline-block';
+                btn.innerText = `เริ่มแจกบทบาท (${players.length} คน)`;
+            } else {
+                btn.style.display = 'none';
+            }
+        }
+
+        function prepareGame() {
+            secretWord = allWords[Math.floor(Math.random() * allWords.length)];
+            document.getElementById('masterSecretWord').innerText = secretWord;
+
+            let indices = players.map((_, i) => i);
+            let masterIdx = indices.splice(Math.floor(Math.random() * indices.length), 1)[0];
+            let insiderIdx = indices.splice(Math.floor(Math.random() * indices.length), 1)[0];
+            
+            roles = {
+                master: masterIdx,
+                insider: insiderIdx,
+                commons: indices
+            };
+
+            document.getElementById('setupPhase').style.display = 'none';
+            document.getElementById('revealPhase').style.display = 'block';
+            updateTurnDisplay();
+        }
+
+        function updateTurnDisplay() {
+            document.getElementById('turnName').innerText = `ส่งให้: ${players[currentTurn]}`;
+            document.getElementById('revealPhase').style.display = 'block';
+            document.getElementById('roleDisplay').style.display = 'none';
+        }
+
+        function showRole() {
+            document.getElementById('revealPhase').style.display = 'none';
+            let roleCard = document.getElementById('roleDisplay');
+            roleCard.style.display = 'block';
+
+            let roleName = document.getElementById('roleName');
+            let wordDisplay = document.getElementById('wordDisplay');
+            let instruction = document.getElementById('roleInstruction');
+
+            if (currentTurn === roles.master) {
+                roleName.innerText = "MASTER (คนคุมเกม)";
+                roleName.className = "role-title role-master";
+                wordDisplay.innerText = secretWord;
+                wordDisplay.style.display = "block";
+                instruction.innerText = "คุณรู้วิชา! หน้าที่คือตอบคำถามเพื่อนว่า 'ใช่' หรือ 'ไม่ใช่' เท่านั้น";
+            } else if (currentTurn === roles.insider) {
+                roleName.innerText = "INSIDER (คนเนียน)";
+                roleName.className = "role-title role-insider";
+                wordDisplay.innerText = secretWord;
+                wordDisplay.style.display = "block";
+                instruction.innerText = "คุณรู้คำตอบ! ต้องเนียนถามนำเพื่อนให้ทายถูก แต่ห้ามให้ใครจับได้ว่าคุณรู้!";
+            } else {
+                roleName.innerText = "ชาวบ้าน (COMMON)";
+                roleName.className = "role-title role-common";
+                wordDisplay.style.display = "none";
+                instruction.innerText = "คุณไม่รู้อะไรเลย! ช่วยกันถาม Master เพื่อหาคำตอบให้เจอ";
+            }
+        }
+
+        function nextPlayer() {
+            currentTurn++;
+            if (currentTurn < players.length) {
+                updateTurnDisplay();
+            } else {
+                startGame();
+            }
+        }
+
+        function startGame() {
+            document.getElementById('roleDisplay').style.display = 'none';
+            document.getElementById('gamePhase').style.display = 'block';
+            document.getElementById('masterNameDisplay').innerText = players[roles.master];
+
+            let selectedTime = parseInt(document.getElementById('timeSelect').value);
+            let timeLeft = selectedTime;
+            
+            const timerEl = document.getElementById('timerDisplay');
+            
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                let m = Math.floor(timeLeft / 60);
+                let s = timeLeft % 60;
+                timerEl.innerText = `0${m}:${s < 10 ? '0'+s : s}`;
+
+                if (timeLeft <= 30) timerEl.classList.add('panic');
+
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    endGame(false);
+                }
+            }, 1000);
+        }
+
+        function toggleMasterSecret() {
+            let div = document.getElementById('masterSecretShow');
+            div.style.display = (div.style.display === 'none') ? 'block' : 'none';
+        }
+
+        function endGame(isGuessedCorrectly) {
+            clearInterval(timerInterval);
+            document.getElementById('gamePhase').style.display = 'none';
+            document.getElementById('resultPhase').style.display = 'block';
+
+            document.getElementById('finalWord').innerText = secretWord;
+            document.getElementById('finalInsider').innerText = players[roles.insider];
+
+            let pText = document.getElementById('punishmentText');
+
+            if (isGuessedCorrectly) {
+                document.getElementById('resultTitle').innerText = "🗳️ ได้เวลาโหวต!";
+                document.getElementById('resultTitle').style.color = "#FFD740";
+                pText.innerHTML = `
+                    เพื่อนๆ ทายถูกแล้ว!<br>
+                    <strong>ให้ทุกคนชี้คนที่คิดว่าเป็น Insider พร้อมกัน!</strong><br><br>
+                    🔻<br>
+                    จับถูก (${players[roles.insider]}) = <span style="color:#ff0055">Insider หมดแก้ว!</span><br>
+                    จับผิด = <span style="color:#00E676">ชาวบ้านโง่เอง ดื่มคนละแก้ว!</span>
+                `;
+            } else {
+                document.getElementById('resultTitle').innerText = "❌ ภารกิจล้มเหลว!";
+                document.getElementById('resultTitle').style.color = "#ff0055";
+                pText.innerHTML = `
+                    ทายไม่ถูก หรือ หมดเวลา!<br><br>
+                    <strong>ทุกคนดื่ม 1 แก้ว!</strong><br>
+                    (ยกเว้น Master รอด)
+                `;
+            }
+        }
+    </script>
+</body>
+</html>

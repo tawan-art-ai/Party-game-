@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+    <title>6th Sense: Identity</title>
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;900&display=swap" rel="stylesheet">
+    <style>
+        /* --- CSS เดิม --- */
+        body { background: #121212; color: white; font-family: 'Kanit', sans-serif; text-align: center; height: 100vh; margin: 0; overflow: hidden; display: flex; flex-direction: column; touch-action: none; user-select: none; }
+        #setup { padding: 20px; z-index: 10; background: #121212; height: 100%; display: flex; flex-direction: column; justify-content: center; }
+        input { padding: 15px; font-size: 20px; text-align: center; width: 80px; border-radius: 10px; border: none; margin: 10px; font-family: 'Kanit'; }
+        label { font-size: 18px; color: #aaa; }
+        .btn { padding: 15px 30px; font-size: 20px; background: #00E676; border: none; border-radius: 50px; font-weight: bold; margin-top: 20px; cursor: pointer; font-family: 'Kanit'; box-shadow: 0 5px 15px rgba(0, 230, 118, 0.4); }
+        .btn:active { transform: scale(0.95); }
+        #gameArea { flex: 1; background: #222; display: none; justify-content: center; align-items: center; position: relative; width: 100%; height: 100%; }
+        .instruction { font-size: 24px; color: #aaa; pointer-events: none; user-select: none; z-index: 5; transition: opacity 0.3s; }
+        .timer-target { position: absolute; top: 20px; width: 100%; font-size: 40px; color: #FFD740; font-weight: bold; pointer-events: none; z-index: 5; text-shadow: 0 2px 10px rgba(0,0,0,0.5); }
+        .touch-marker { position: absolute; width: 100px; height: 100px; border-radius: 50%; border: 5px solid white; transform: translate(-50%, -50%) scale(0); pointer-events: none; display: flex; justify-content: center; align-items: center; flex-direction: column; font-weight: bold; font-size: 14px; box-shadow: 0 0 30px rgba(255,255,255,0.2); background: rgba(0,0,0,0.4); animation: popUp 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+        @keyframes popUp { to { transform: translate(-50%, -50%) scale(1); } }
+        .emoji { font-size: 45px; display: block; filter: drop-shadow(0 2px 5px rgba(0,0,0,0.5)); }
+        #result { display: none; padding: 20px; height: 100%; background: #121212; overflow-y: auto; }
+        .row { display: flex; align-items: center; justify-content: space-between; padding: 15px; border-bottom: 1px solid #333; font-size: 18px; }
+        .rank-badge { font-weight: bold; padding: 5px 10px; border-radius: 5px; min-width: 30px; }
+
+        /* --- CSS ใหม่: ปุ่มกติกา --- */
+        .help-btn {
+            position: absolute; top: 20px; right: 20px;
+            width: 40px; height: 40px;
+            background: rgba(255,255,255,0.1); border-radius: 50%;
+            color: white; display: flex; align-items: center; justify-content: center;
+            font-weight: bold; cursor: pointer; border: 1px solid rgba(255,255,255,0.3);
+            font-size: 20px; z-index: 100;
+        }
+        #helpModal {
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.95); z-index: 200;
+            justify-content: center; align-items: center; padding: 20px; box-sizing: border-box;
+        }
+        .modal-content {
+            background: #1E1E24; padding: 25px; border-radius: 20px;
+            max-width: 500px; width: 100%; text-align: left;
+            border: 1px solid #00E676; box-shadow: 0 0 20px rgba(0,230,118,0.2);
+        }
+        .modal-content h2 { margin-top: 0; color: #00E676; text-align: center; }
+        .modal-content p, .modal-content li { color: #ddd; font-size: 16px; line-height: 1.6; }
+    </style>
+</head>
+<body>
+    <a href="index.html" style="position:absolute; top:20px; left:20px; color:#aaa; text-decoration:none; z-index:20; font-size:20px;">⬅ ออก</a>
+
+    <div class="help-btn" onclick="toggleHelp()">?</div>
+
+    <div id="helpModal" onclick="toggleHelp()">
+        <div class="modal-content" onclick="event.stopPropagation()">
+            <h2>กติกา 6th Sense 👁️</h2>
+            <p>เกมวัดใจ ใครมีสัมผัสที่ 6 แม่นที่สุด!</p>
+            <ul>
+                <li>ทุกคนวางนิ้วลงบนหน้าจอ ระบบจะสุ่มจัดให้</li>
+                <li>เมื่อเกมนับถอยหลังจบ หน้าจอจะดับมืดลง ให้ผู้เล่นหลับตาทุกคน</li>
+                <li>ให้ทุกคน <b>"นับเวลาในใจ"</b> ให้ตรงกับเป้าหมายที่ตั้งไว้ (เช่น 7 วินาที)</li>
+                <li>เมื่อคิดว่าถึงเวลาแล้ว ให้ <b>"ยกนิ้วออก"</b></li>
+                <li>ใครยกนิ้วได้เวลาใกล้เคียงที่สุด = <b>ชนะ 👑</b></li>
+                <li>ใครเวลาห่างไกลที่สุด = <b>แพ้ (ดื่ม) 💀</b></li>
+            </ul>
+            <center>
+                <button class="btn" onclick="toggleHelp()" style="margin-top:10px; font-size:16px;">เริ่มกันเลย!</button>
+            </center>
+        </div>
+    </div>
+
+    <div id="setup">
+        <h1 style="margin-bottom:5px;">👁️ 6th Sense</h1>
+        <p style="color:#777; margin-top:0;">จิ้มค้างไว้... แล้วปล่อยเมื่อคิดว่าใช่!</p>
+        
+        <label>จำนวนคนเล่น:</label>
+        <div><input type="number" id="pCount" value="4" min="2" max="10"></div>
+        <label>เวลาเป้าหมาย (วินาที):</label>
+        <div><input type="number" id="tTarget" value="7" min="3"></div>
+        
+        <button class="btn" onclick="initGame()">เริ่มเกม</button>
+    </div>
+
+    <div id="gameArea">
+        <div class="timer-target" id="targetDisplay">เป้า: 7.00 วิ</div>
+        <div class="instruction" id="statusText">วางนิ้วให้ครบ...</div>
+    </div>
+
+    <div id="result">
+        <h1>📊 ผลการแข่ง</h1>
+        <h2 style="color:#FFD740; margin-top:-10px;">เป้าหมาย: <span id="finalTarget"></span> วิ</h2>
+        <div id="scoreList"></div>
+        <button class="btn" onclick="location.reload()" style="background:#2979FF; box-shadow: 0 5px 15px rgba(41, 121, 255, 0.4);">เล่นใหม่ 🔄</button>
+    </div>
+
+    <script>
+        // ฟังก์ชันเปิดปิดวิธีเล่น (เพิ่มใหม่)
+        function toggleHelp() {
+            const modal = document.getElementById('helpModal');
+            modal.style.display = (modal.style.display === 'flex') ? 'none' : 'flex';
+        }
+
+        // --- Logic เกมเดิม (เหมือนเดิม) ---
+        const masterAnimals = ["🐶","🐱","🐭","🐹","🐰","🦊","🐻","🐼","🐨","🐯","🦁","🐮","🐷","🐸","🐵","🐔","🐧","🐦","🐤","🦅","🦉","🦇","🐺","🐗","🐴","🦄","🐝","🐛","🦋","🐌","🐞","🐜","🦟","🦗","🕷️","🦂","🐢","🐍","🦎","🦖","🦕","🐙","🦑","🦐","🦞","🦀","🐡","🐠","🐟","🐬","🐳","🦈","🐊","🐅","🐆","🦓","🦍","🦧","🦣","🐘","🦛","🦏","🐪","🐫","🦒","🦘","🦬","🐃","🐂","🐄","🐎","🐖","🐏","🐑","🦙","🐐","🦌","🐕","🐩","🦮","🐕‍🦺","🐈","🐈‍⬛","🐓","🦃","🦚","🦜","🦢","🦩","🕊️","🐇","🦝","🦨","🦡","🦦","🦥","🐁","🐀","🐿️","🦔","🐾","🐉","🐲","🌵","🎄","🍄","🧅","🧄","🥦","🥒","🌶️","🌽","🥕","🥔","🍠","🥐","🥯","🍞","🥖","🥨"];
+        const colors = ["#FF1744", "#D500F9", "#651FFF", "#2979FF", "#00E5FF", "#1DE9B6", "#00E676", "#76FF03", "#FFEA00", "#FF9100", "#FF3D00", "#F50057", "#AA00FF", "#3D5AFE", "#00B0FF"];
+        let animalDeck = [], colorDeck = [], targetTime = 7, playerCount = 4, gameStarted = false, startTime = 0, results = [], touchData = {};
+        const gameArea = document.getElementById('gameArea');
+        const statusText = document.getElementById('statusText');
+
+        function shuffle(array) {
+            let currentIndex = array.length, randomIndex;
+            while (currentIndex != 0) {
+                randomIndex = Math.floor(Math.random() * currentIndex);
+                currentIndex--;
+                [array[currentIndex], array[randomIndex]] = [array[randomIndex], array[currentIndex]];
+            }
+            return array;
+        }
+
+        function initGame() {
+            playerCount = parseInt(document.getElementById('pCount').value);
+            targetTime = parseInt(document.getElementById('tTarget').value);
+            animalDeck = shuffle([...masterAnimals]);
+            colorDeck = shuffle([...colors]);
+            while(colorDeck.length < playerCount) colorDeck = colorDeck.concat(shuffle([...colors]));
+            document.getElementById('setup').style.display = 'none';
+            gameArea.style.display = 'flex';
+            document.getElementById('targetDisplay').innerText = `เป้า: ${targetTime}.00 วิ`;
+            document.getElementById('finalTarget').innerText = targetTime;
+            updateWaitText();
+            gameArea.addEventListener('touchstart', handleStart, {passive: false});
+            gameArea.addEventListener('touchmove', handleMove, {passive: false});
+            gameArea.addEventListener('touchend', handleEnd, {passive: false});
+            gameArea.addEventListener('touchcancel', handleEnd, {passive: false});
+        }
+
+        function updateWaitText() {
+            if(!gameStarted) {
+                let current = Object.keys(touchData).length;
+                let remaining = playerCount - current;
+                if(remaining <= 0) statusText.innerText = "นิ่งไว้... เตรียมตัว!";
+                else statusText.innerText = `วางนิ้วให้ครบ (${current}/${playerCount})`;
+            }
+        }
+
+        function handleStart(e) {
+            e.preventDefault();
+            if(gameStarted) return;
+            for (let i = 0; i < e.changedTouches.length; i++) {
+                let t = e.changedTouches[i];
+                if (animalDeck.length === 0) animalDeck = shuffle([...masterAnimals]);
+                let uniqueIcon = animalDeck.pop(); 
+                let uniqueColor = colorDeck.pop();
+                touchData[t.identifier] = { icon: uniqueIcon, color: uniqueColor, id: t.identifier };
+                createMarker(t.identifier, t.pageX, t.pageY, uniqueIcon, uniqueColor);
+            }
+            updateWaitText();
+            if (Object.keys(touchData).length >= playerCount && !gameStarted) startCountdown();
+        }
+
+        function handleMove(e) {
+            e.preventDefault();
+            for (let i = 0; i < e.changedTouches.length; i++) {
+                let t = e.changedTouches[i];
+                let marker = document.getElementById('marker-' + t.identifier);
+                if(marker) { marker.style.left = t.pageX + 'px'; marker.style.top = t.pageY + 'px'; }
+            }
+        }
+
+        function handleEnd(e) {
+            e.preventDefault();
+            for (let i = 0; i < e.changedTouches.length; i++) {
+                let t = e.changedTouches[i];
+                let data = touchData[t.identifier];
+                let marker = document.getElementById('marker-' + t.identifier);
+                if(marker) marker.remove();
+                if (gameStarted && data && !data.finished) {
+                    let endTime = Date.now();
+                    let duration = (endTime - startTime) / 1000;
+                    let diff = Math.abs(duration - targetTime);
+                    results.push({ ...data, time: duration, diff: diff });
+                    data.finished = true;
+                    if (results.length >= playerCount) endGame();
+                } else if (!gameStarted) {
+                    if(data) delete touchData[t.identifier]; 
+                    updateWaitText();
+                }
+            }
+        }
+
+        function createMarker(id, x, y, icon, color) {
+            let el = document.createElement('div');
+            el.className = 'touch-marker';
+            el.id = 'marker-' + id;
+            el.style.left = x + 'px'; el.style.top = y + 'px';
+            el.style.borderColor = color; el.style.color = color;
+            el.style.boxShadow = `0 0 20px ${color}`;
+            el.innerHTML = `<span class="emoji">${icon}</span>`;
+            gameArea.appendChild(el);
+        }
+
+        function startCountdown() {
+            gameStarted = true;
+            let count = 3;
+            statusText.style.fontSize = "80px"; statusText.style.fontWeight = "bold"; statusText.style.color = "#00E676";
+            let timer = setInterval(() => {
+                statusText.innerText = count;
+                if(navigator.vibrate) navigator.vibrate(50);
+                if (count <= 0) {
+                    clearInterval(timer);
+                    statusText.innerText = "START!";
+                    gameArea.style.backgroundColor = "black"; 
+                    document.getElementById('targetDisplay').style.opacity = 0;
+                    setTimeout(() => statusText.style.opacity = 0, 500);
+                    startTime = Date.now();
+                }
+                count--;
+            }, 1000);
+        }
+
+        function endGame() {
+            gameArea.style.display = 'none';
+            document.getElementById('result').style.display = 'block';
+            results.sort((a, b) => a.diff - b.diff);
+            let html = "";
+            results.forEach((r, idx) => {
+                let rank = idx + 1;
+                let bg = idx === 0 ? "rgba(0, 230, 118, 0.2)" : (idx === results.length-1 ? "rgba(255, 82, 82, 0.2)" : "transparent");
+                let status = idx === 0 ? "👑 แม่นสุด" : (idx === results.length-1 ? "💀 ดื่ม!" : "");
+                let border = idx === 0 ? "2px solid #00E676" : "none";
+                html += `<div class="row" style="background:${bg}; border-left:${border};"><div style="display:flex; align-items:center;"><div style="font-size:35px; margin-right:15px;">${r.icon}</div><div style="text-align:left;"><div style="color:${r.color}; font-weight:bold; font-size:24px;">${r.time.toFixed(2)} วิ</div><div style="font-size:14px; color:#aaa;">(ห่าง ${r.diff.toFixed(2)})</div></div></div><div style="text-align:right;"><div style="font-size:24px; font-weight:bold; color:#fff;">#${rank}</div><div style="font-size:14px; color:${idx === results.length-1 ? '#FF5252' : '#00E676'}">${status}</div></div></div>`;
+            });
+            document.getElementById('scoreList').innerHTML = html;
+        }
+    </script>
+</body>
+</html>

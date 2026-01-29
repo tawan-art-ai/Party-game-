@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Russian Roulette 🔫</title>
+    <style>
+        body { background: #000; color: white; font-family: sans-serif; text-align: center; padding: 20px; display: flex; flex-direction: column; justify-content: center; height: 90vh; }
+        .cylinder { 
+            width: 250px; height: 250px; background: url('https://cdn-icons-png.flaticon.com/512/222/222956.png'); 
+            background-size: cover; margin: 0 auto; transition: transform 0.5s; border-radius: 50%; border: 5px solid #555;
+        }
+        .btn-shoot {
+            background: #D32F2F; color: white; font-size: 24px; padding: 20px 50px; border: none; 
+            border-radius: 50px; margin-top: 50px; cursor: pointer; box-shadow: 0 0 20px rgba(255, 0, 0, 0.5);
+        }
+        .btn-shoot:active { transform: scale(0.9); }
+        #status { margin-top: 20px; font-size: 20px; color: #aaa; }
+    </style>
+</head>
+<body>
+    <a href="index.html" style="color:#aaa; position:absolute; top:20px; left:20px;">⬅ ออก</a>
+    <h1>🔫 วัดดวงกระสุน</h1>
+    
+    <div id="chamber" class="cylinder"></div>
+    <div id="status">กระสุน 1 นัด ใน 6 ช่อง...</div>
+    
+    <button class="btn-shoot" onclick="pullTrigger()">เหนี่ยวไก!</button>
+
+    <script>
+        let bulletPos = Math.floor(Math.random() * 6);
+        let currentPos = 0;
+        let isDead = false;
+
+        function pullTrigger() {
+            if(isDead) {
+                // Reset
+                bulletPos = Math.floor(Math.random() * 6);
+                currentPos = 0;
+                isDead = false;
+                document.getElementById('status').innerText = "โหลดกระสุนใหม่แล้ว...";
+                document.getElementById('chamber').style.transform = `rotate(0deg)`;
+                document.querySelector('.btn-shoot').innerText = "เหนี่ยวไก!";
+                document.querySelector('.btn-shoot').style.background = "#D32F2F";
+                return;
+            }
+
+            // Spin animation
+            let rotation = (currentPos + 1) * 60;
+            document.getElementById('chamber').style.transform = `rotate(${rotation}deg)`;
+
+            setTimeout(() => {
+                if (currentPos === bulletPos) {
+                    // BANG!
+                    document.getElementById('status').innerText = "💥 ปัง!!! เรียบร้อย (หมดแก้ว)";
+                    document.body.style.backgroundColor = "red";
+                    setTimeout(() => document.body.style.backgroundColor = "#000", 200);
+                    if(navigator.vibrate) navigator.vibrate(500);
+                    
+                    document.querySelector('.btn-shoot').innerText = "เล่นใหม่ (Reset)";
+                    document.querySelector('.btn-shoot').style.background = "#333";
+                    isDead = true;
+                } else {
+                    // Safe
+                    document.getElementById('status').innerText = "💨 รอดไป... (ส่งต่อ)";
+                    currentPos++;
+                }
+            }, 300);
+        }
+    </script>
+</body>
+</html>

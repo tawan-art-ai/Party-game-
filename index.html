@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+    <title>PARTY HUB</title>
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;600;900&display=swap" rel="stylesheet">
+    <style>
+        /* --- CORE STYLE --- */
+        body {
+    height: 100%;
+    margin: 0; padding: 0;
+    background-color: #050505;
+    color: #fff;
+    font-family: 'Kanit', sans-serif;
+    /* เปลี่ยนจาก hidden เป็น auto เพื่อให้เลื่อนลงได้ */
+    overflow-x: hidden;
+    overflow-y: auto; 
+    -webkit-overflow-scrolling: touch; /* ให้ iOS เลื่อนลื่น */
+    position: relative;
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 20px; 
+    width: 100%; 
+    max-width: 800px;
+    /* เพิ่ม Padding ล่างเยอะๆ เพื่อไม่ให้ Footer บังการ์ดใบล่างสุด */
+    padding-bottom: 150px; 
+    pointer-events: auto;
+}
+
+        /* Canvas: Stars & Organic Smoke */
+        canvas {
+            position: fixed; top: 0; left: 0;
+            width: 100%; height: 100%;
+            z-index: -1;
+            filter: contrast(1.2) brightness(1.1);
+        }
+
+        /* Crack Layer (ชั้นวางรอยแตก) */
+        #crack-layer {
+            position: fixed; top: 0; left: 0;
+            width: 100%; height: 100%;
+            pointer-events: none; z-index: 5;
+        }
+
+        /* ตัวรอยแตก (สร้างด้วย CSS Clip-path หรือ SVG) */
+        /* รอยแตกใหญ่ขึ้น + รอยเยอะขึ้น */
+.crack-mark {
+    position: absolute;
+    width: 350px; /* ขยายจาก 200px เป็น 350px */
+    height: 350px;
+    /* SVG ลายใหม่ แตกละเอียดยิบ */
+    background-image: url("data:image/svg+xml,%3Csvg width='350' height='350' viewBox='0 0 350 350' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M175 175 L175 20 M175 175 L240 50 M175 175 L280 100 M175 175 L320 175 M175 175 L280 260 M175 175 L175 330 M175 175 L70 280 M175 175 L20 175 M175 175 L60 60 M175 100 L220 80 M220 80 L250 130 M250 130 L220 220 M220 220 L130 240 M130 240 L100 200 M100 200 L80 130 M80 130 L130 80' stroke='white' stroke-width='2' fill='none' stroke-linecap='round' stroke-linejoin='round' opacity='0.9'/%3E%3Cpath d='M175 175 L190 80 M175 175 L260 150 M175 175 L200 280 M175 175 L80 260 M175 175 L50 120 M175 175 L120 40' stroke='rgba(255,255,255,0.5)' stroke-width='1' fill='none'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: center;
+    transform: translate(-50%, -50%);
+    opacity: 1;
+    filter: drop-shadow(0 0 5px rgba(0,0,0,0.8));
+    pointer-events: none;
+}
+
+
+        /* Shatter Overlay (หน้าจอแตกละเอียด) */
+        #shatter-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: black;
+            z-index: 999;
+            display: none;
+            align-items: center; justify-content: center;
+            opacity: 0;
+        }
+
+        /* Animation หน้าจอแตก */
+        .shattering {
+            animation: shake 0.5s cubic-bezier(.36,.07,.19,.97) both;
+        }
+
+        @keyframes shake {
+            10%, 90% { transform: translate3d(-5px, 0, 0); }
+            20%, 80% { transform: translate3d(10px, 0, 0); }
+            30%, 50%, 70% { transform: translate3d(-10px, 0, 0); }
+            40%, 60% { transform: translate3d(10px, 0, 0); }
+        }
+
+        .content {
+            position: relative; z-index: 10;
+            display: flex; flex-direction: column; align-items: center;
+            padding: 20px; pointer-events: none;
+        }
+
+        /* --- TYPOGRAPHY --- */
+        h1.title {
+            font-size: 60px; font-weight: 900; margin: 20px 0 5px 0;
+            letter-spacing: 2px;
+            color: white;
+            text-transform: uppercase;
+            text-shadow: 0 0 20px rgba(255,255,255,0.5);
+            pointer-events: auto;
+        }
+
+        p.subtitle {
+            color: #aaa; margin-bottom: 30px;
+            font-size: 16px; letter-spacing: 2px;
+            font-weight: 300;
+            pointer-events: auto;
+        }
+
+        /* --- GRID & CARDS --- */
+        .grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 20px; width: 100%; max-width: 800px;
+            padding-bottom: 80px; pointer-events: auto;
+        }
+
+        a.card {
+            text-decoration: none; color: white;
+            background: rgba(0, 0, 0, 0.4);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 24px; padding: 25px 15px;
+            display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+            text-align: center; position: relative;
+            backdrop-filter: blur(8px);
+            transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+            transform-style: preserve-3d;
+            perspective: 1000px;
+        }
+
+        a.card:hover {
+            transform: translateY(-10px) scale(1.05);
+            box-shadow: 0 20px 60px rgba(0,0,0,0.8);
+            border-color: rgba(255,255,255,0.6);
+            z-index: 5;
+        }
+
+        /* RGB Border Glow */
+        a.card::before {
+            content: ''; position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+            border-radius: 24px; padding: 2px;
+            background: linear-gradient(45deg, #ff0000, #ff7300, #fffb00, #48ff00, #00ffd5, #002bff, #7a00ff, #ff00c8);
+            -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+            -webkit-mask-composite: xor; mask-composite: exclude;
+            opacity: 0; transition: opacity 0.3s;
+            background-size: 200% 200%; pointer-events: none;
+        }
+        a.card:hover::before { opacity: 1; animation: rainbowMove 2s linear infinite; }
+        @keyframes rainbowMove { 0% {background-position:0% 50%} 50% {background-position:100% 50%} 100% {background-position:0% 50%} }
+
+        /* Emoji Bounce */
+        @keyframes emojiJump {
+            0%, 100% { transform: translateY(0) scale(1); }
+            50% { transform: translateY(-15px) scale(1.2) rotate(10deg); }
+        }
+        .icon { 
+            font-size: 42px; margin-bottom: 12px; z-index: 2;
+            filter: drop-shadow(0 5px 5px rgba(0,0,0,0.5)); transition: transform 0.3s;
+        }
+        a.card:hover .icon { animation: emojiJump 0.6s infinite ease-in-out; }
+
+        /* FLIP & SLAM ANIMATION */
+        @keyframes flipSlam {
+            0% { transform: scale(1) rotateX(0deg); }
+            50% { transform: scale(1.2) translateY(-80px) rotateX(180deg); } /* ลอยสูงสุด หมุน */
+            80% { transform: scale(1) translateY(0) rotateX(360deg); } /* ฟาดลงพื้น */
+            90% { transform: scale(0.95); } /* ยุบนิดนึงแรงกระแทก */
+            100% { transform: scale(1); }
+        }
+        a.card.clicked {
+            animation: flipSlam 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+            z-index: 100;
+        }
+
+        .name { font-size: 16px; font-weight: 600; margin-bottom: 4px; z-index: 2; }
+        .desc { font-size: 12px; opacity: 0.6; font-weight: 300; z-index: 2; }
+        .footer { position: fixed; bottom: 10px; width: 100%; text-align: center; font-size: 10px; color: rgba(255,255,255,0.2); pointer-events: none; }
+    </style>
+</head>
+<body>
+
+    <canvas id="cosmosCanvas"></canvas>
+    <div id="crack-layer"></div> <div id="shatter-overlay">
+        <h1 style="color:white; font-size:50px;">BROKEN!</h1>
+    </div>
+
+    <audio id="sfx-crack" src="glass-breaking-386153.mp3"></audio> 
+    <audio id="sfx-shatter" src="broken-glass-impact-454859.mp3"></audio>
+
+    <div class="content">
+        <h1 class="title">PARTY HUB</h1>
+        <p class="subtitle">ดื่มไม่ขับ กลับให้ถึงเตียง</p>
+
+        <div class="grid">
+            <a href="roll.html" class="card" onclick="handleCardClick(event, this)">
+                <div class="icon">🎰</div>
+                <div class="name">วงล้อวัดดวง</div>
+                <div class="desc">หมุนวัดดวง เดี๋ยวร่วงเดี๋ยวรอด</div>
+            </a>
+            <a href="roulette.html" class="card" onclick="handleCardClick(event, this)">
+                <div class="icon">🔫</div>
+                <div class="name">Russian Roulette</div>
+                <div class="desc">นัดเดียวรู้เรื่อง กระเดือกให้หมด</div>
+            </a>
+            <a href="king.html" class="card" onclick="handleCardClick(event, this)">
+                <div class="icon">👑</div>
+                <div class="name">The King</div>
+                <div class="desc">ราชาสั่งมา ขัดบัญชาคือหมดแก้ว</div>
+            </a>
+            <a href="auction.html" class="card" onclick="handleCardClick(event, this)">
+                <div class="icon">🔨</div>
+                <div class="name">ประมูลนรก</div>
+                <div class="desc">ประมูลความบรรลัย ใครไหวไปก่อน</div>
+            </a>
+
+            <a href="bomb.html" class="card" onclick="handleCardClick(event, this)">
+                <div class="icon">💣</div>
+                <div class="name">Time Bomb</div>
+                <div class="desc">ระเบิดเวลา ฮาจนวงแตก</div>
+            </a>
+            <a href="defuse.html" class="card" onclick="handleCardClick(event, this)">
+                <div class="icon">✂️</div>
+                <div class="name">กู้ระเบิด</div>
+                <div class="desc">ตัดผิดชีวิตเปลี่ยน สายเพี้ยนเตรียมมอม</div>
+            </a>
+            <a href="versus.html" class="card" onclick="handleCardClick(event, this)">
+                <div class="icon">🥊</div>
+                <div class="name">Tap War</div>
+                <div class="desc">รัวนิ้วยิกๆ ใครพลิกแพ้แดก</div>
+            </a>
+            <a href="timer.html" class="card" onclick="handleCardClick(event, this)">
+                <div class="icon">⏱️</div>
+                <div class="name">จับเวลาเทพ</div>
+                <div class="desc">หยุดให้เป๊ะ ถ้าเละก็เพียว</div>
+            </a>
+
+            <a href="werewolf.html" class="card" onclick="handleCardClick(event, this)">
+                <div class="icon">🐺</div>
+                <div class="name">Werewolf</div>
+                <div class="desc">ล่าหมาป่า</div>
+            </a>
+            <a href="undercover.html" class="card" onclick="handleCardClick(event, this)">
+                <div class="icon">🎭</div>
+                <div class="name">Undercover</div>
+                <div class="desc">เนียนให้สุด อย่าหลุดคำใบ้</div>
+            </a>
+            <a href="imposter.html" class="card" onclick="handleCardClick(event, this)">
+                <div class="icon">🕵️</div>
+                <div class="name">Imposter</div>
+                <div class="desc">คนตอแหล แถจนได้ดี</div>
+            </a>
+            <a href="insider.html" class="card" onclick="handleCardClick(event, this)">
+                <div class="icon">🤫</div>
+                <div class="name">Insider</div>
+                <div class="desc">รู้มากยากนาน สันดานคนวงใน</div>
+            </a>
+            <a href="hunt.html" class="card" onclick="handleCardClick(event, this)">
+                <div class="icon">🔪</div>
+                <div class="name">Traitor</div>
+                <div class="desc">ไว้ใจใครไม่ได้ สหายกลายเป็นศัตรู</div>
+            </a>
+
+            <a href="deep.html" class="card" onclick="handleCardClick(event, this)">
+                <div class="icon">🌌</div>
+                <div class="name">Deep & Dare</div>
+                <div class="desc">ล้วงความลับ ขยับมารับบทลงโทษ</div>
+            </a>
+            <a href="dating.html" class="card" onclick="handleCardClick(event, this)">
+                <div class="icon">❤️</div>
+                <div class="name">Love Scan</div>
+                <div class="desc">สเปคที่ใช่ หรือบรรลัยที่ชอบ</div>
+            </a>
+            <a href="cow_game.html" class="card" onclick="handleCardClick(event, this)">
+                <div class="icon">🐮</div>
+                <div class="name">Cow Game</div>
+                <div class="desc">ตอบไม่เหมือนเพื่อน เตรียมเกลื่อนกลาด</div>
+            </a>
+            <a href="judge_party.html" class="card" onclick="handleCardClick(event, this)">
+                <div class="icon">⚖️</div>
+                <div class="name">Judge The Vibe</div>
+                <div class="desc">ตัดสินให้ที แบบนี้มันดีย์หรือเหี้ย</div>
+            </a>   
+        <a href="sixthsense.html" class="card" onclick="handleCardClick(event, this)">
+                <div class="icon">👁️</div>
+                <div class="name">sixthsense</div>
+                <div class="desc">สัมผัสที่หก หรือจะตลกคาที่</div>
+            </a>
+            
+            <a href="traitor.html" class="card" onclick="handleCardClick(event, this)">
+                <div class="icon">📸</div>
+                <div class="name">Photo Hunt</div>
+                <div class="desc">ตาดีได้ ตาร้ายโดน</div>
+            </a>
+        </div>
+        <div class="footer">Party Hub System © 2026</div>
+    </div>
+
+    <script>
+        // --- LOGIC: CRACK SYSTEM ---
+        const crackLayer = document.getElementById('crack-layer');
+        // โหลดรอยแตกเก่าจาก LocalStorage
+        let cracks = JSON.parse(localStorage.getItem('party_cracks')) || [];
+
+        // ฟังก์ชั่นวาดรอยแตกทั้งหมด
+        function renderCracks() {
+            crackLayer.innerHTML = '';
+            cracks.forEach(c => {
+                const el = document.createElement('div');
+                el.className = 'crack-mark';
+                el.style.left = c.x + 'px';
+                el.style.top = c.y + 'px';
+                el.style.transform = `translate(-50%, -50%) rotate(${c.r}deg)`;
+                crackLayer.appendChild(el);
+            });
+        }
+        renderCracks(); // เรียกตอนเปิดเว็บ
+
+        function playSound(id) {
+            const audio = document.getElementById(id);
+            if(audio && audio.src) {
+                audio.currentTime = 0;
+                audio.play().catch(e => console.log("No audio file"));
+            }
+        }
+
+        // --- CLICK HANDLER ---
+        function handleCardClick(e, el) {
+            e.preventDefault();
+            
+            // 1. เล่น Animation ตีลังกา
+            el.classList.add('clicked');
+
+            // 2. คำนวณตำแหน่ง Slam
+            const rect = el.getBoundingClientRect();
+            const centerX = rect.left + rect.width / 2;
+            const centerY = rect.top + rect.height / 2;
+
+            // 3. จังหวะฟาดพื้น (Delay 400ms ตาม Animation)
+            setTimeout(() => {
+                // เช็คว่าครบ 7 ครั้งหรือยัง (ครั้งนี้คือครั้งที่ 7?)
+                if (cracks.length >= 6) {
+                    // --- TRIGGER TOTAL SHATTER (RESET) ---
+                    triggerShatterEffect();
+                } else {
+                    // --- NORMAL CRACK ---
+                    // บันทึกรอยแตก
+                    cracks.push({ x: centerX, y: centerY, r: Math.random() * 360 });
+                    localStorage.setItem('party_cracks', JSON.stringify(cracks));
+                    
+                    // แสดงรอยแตกทันที
+                    renderCracks();
+                    
+                    // เสียงแตกเปรี๊ยะ
+                    playSound('sfx-crack');
+
+                    // เข้าเกม
+                    setTimeout(() => {
+                        window.location.href = el.getAttribute('href');
+                    }, 600);
+                }
+            }, 400); // เวลา Slam
+        }
+
+        function triggerShatterEffect() {
+            // เสียงกระจกแตกใหญ่
+            playSound('sfx-shatter');
+            
+            // จอเขย่า
+            document.body.classList.add('shattering');
+            
+            // Flash ขาว/ดำ หรือแสดง Overlay
+            const overlay = document.getElementById('shatter-overlay');
+            overlay.style.display = 'flex';
+            
+            // Animation: Flash Fade In
+            let op = 0;
+            const timer = setInterval(() => {
+                if (op >= 1) clearInterval(timer);
+                overlay.style.opacity = op;
+                op += 0.1;
+            }, 50);
+
+            // รีเซ็ตทุกอย่าง
+            setTimeout(() => {
+                localStorage.removeItem('party_cracks');
+                location.reload(); // รีโหลดหน้าเว็บเพื่อเคลียร์ทุกอย่าง
+            }, 2000); // รอ 2 วิให้สะใจ
+        }
+
+        // --- VISUAL: SMOKE & STARS (เหมือนเดิม) ---
+        const canvas = document.getElementById('cosmosCanvas');
+        const ctx = canvas.getContext('2d');
+        let width, height;
+        let stars = [];
+        let smokeParticles = [];
+        let hue = 0;
+
+        function resize() {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
+        class Star {
+            constructor() { this.reset(); }
+            reset() {
+                this.x = Math.random() * width;
+                this.y = Math.random() * height;
+                this.size = Math.random() * 2;
+                this.alpha = Math.random() * 0.5 + 0.1;
+                this.blink = Math.random() * 0.05;
+            }
+            update() { this.alpha += Math.sin(Date.now() * 0.002 + this.blink) * 0.005; }
+            draw() {
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fillStyle = `rgba(255, 255, 255, ${Math.abs(this.alpha)})`;
+                ctx.fill();
+            }
+        }
+
+        class OrganicSmoke {
+            constructor(x, y) {
+                this.x = x; this.y = y;
+                this.size = Math.random() * 30 + 20;
+                let angle = Math.random() * Math.PI * 2;
+                let speed = Math.random() * 2 + 0.5;
+                this.vx = Math.cos(angle) * speed;
+                this.vy = Math.sin(angle) * speed;
+                this.blobs = [];
+                let blobCount = 3 + Math.floor(Math.random() * 3);
+                for(let i=0; i<blobCount; i++) {
+                    this.blobs.push({ offX: (Math.random()-0.5)*20, offY: (Math.random()-0.5)*20, scale: Math.random()*0.5+0.5 });
+                }
+                this.angle = Math.random() * Math.PI * 2;
+                this.spin = (Math.random() - 0.5) * 0.05;
+                this.hue = hue;
+                this.life = 1.0;
+                this.decay = Math.random() * 0.005 + 0.002;
+            }
+            update() {
+                this.x += this.vx; this.y += this.vy;
+                this.vx *= 0.95; this.vy *= 0.95;
+                this.x += Math.sin(Date.now() * 0.002 + this.y * 0.01) * 0.5;
+                this.y -= 0.5;
+                this.size += 0.3; this.angle += this.spin;
+                this.life -= this.decay;
+            }
+            draw() {
+                ctx.save(); ctx.translate(this.x, this.y); ctx.rotate(this.angle);
+                ctx.fillStyle = `hsla(${this.hue}, 100%, 60%, ${this.life * 0.1})`;
+                this.blobs.forEach(b => {
+                    ctx.beginPath(); ctx.arc(b.offX, b.offY, this.size * b.scale, 0, Math.PI * 2); ctx.fill();
+                });
+                ctx.restore();
+            }
+        }
+
+        for(let i=0; i<100; i++) stars.push(new Star());
+
+        function addSmoke(x, y) {
+            for(let i=0; i<3; i++) smokeParticles.push(new OrganicSmoke(x, y));
+            hue += 5; 
+        }
+        window.addEventListener('mousemove', (e) => addSmoke(e.x, e.y));
+        window.addEventListener('touchmove', (e) => {
+            for (let i = 0; i < e.touches.length; i++) addSmoke(e.touches[i].clientX, e.touches[i].clientY);
+        });
+
+        function animate() {
+            ctx.clearRect(0, 0, width, height);
+            ctx.globalCompositeOperation = 'source-over';
+            stars.forEach(s => { s.update(); s.draw(); });
+            ctx.globalCompositeOperation = 'lighter';
+            for (let i = smokeParticles.length - 1; i >= 0; i--) {
+                let p = smokeParticles[i];
+                p.update(); p.draw();
+                if (p.life <= 0) smokeParticles.splice(i, 1);
+            }
+            requestAnimationFrame(animate);
+        }
+        animate();
+    </script>
+</body>
+</html>

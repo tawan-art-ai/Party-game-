@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+    <title>Defuse: Chaos</title>
+    <link href="https://fonts.googleapis.com/css2?family=Black+Ops+One&family=Kanit:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        body { background: #1a1a1a; color: white; font-family: 'Kanit', sans-serif; text-align: center; margin: 0; padding: 10px; }
+        
+        /* --- MENU --- */
+        #roleSelect { display: flex; flex-direction: column; justify-content: center; height: 100vh; }
+        .role-btn { padding: 30px; margin: 15px; font-size: 20px; font-weight: bold; border-radius: 15px; border: none; color: white; cursor: pointer; transition: 0.2s; box-shadow: 0 5px 15px rgba(0,0,0,0.5); }
+        .btn-bomb { background: linear-gradient(135deg, #d32f2f, #b71c1c); }
+        .btn-manual { background: linear-gradient(135deg, #1976D2, #0D47A1); }
+        .role-btn:active { transform: scale(0.95); }
+
+        /* --- BOMB UI --- */
+        #bombInterface { display: none; padding-bottom: 50px; }
+        .bomb-casing { background: #222; border: 5px solid #444; border-radius: 10px; padding: 10px; max-width: 400px; margin: 0 auto; box-shadow: 0 10px 30px black; }
+        .info-panel { background: #111; padding: 8px; margin-bottom: 10px; border-radius: 5px; border: 1px solid #555; display: flex; justify-content: space-between; font-family: monospace; font-size: 16px; color: #00E676; }
+        .timer-box { background: #000; color: #d32f2f; font-family: 'Black Ops One', monospace; font-size: 50px; border: 3px solid #333; padding: 5px; margin-bottom: 15px; text-shadow: 0 0 10px red; }
+
+        /* Modules */
+        .module { background: #333; padding: 10px; margin-bottom: 10px; border-radius: 5px; border: 1px solid #555; position: relative; min-height: 80px; display: flex; align-items: center; justify-content: center; flex-direction: column;}
+        .module-title { position: absolute; top: -8px; left: 5px; background: #222; padding: 0 5px; font-size: 10px; color: #aaa; border-radius: 3px; }
+
+        /* Module Specifics */
+        .wire { width: 25px; height: 80px; margin: 0 5px; cursor: pointer; border-radius: 3px; border: 1px solid rgba(0,0,0,0.5); display: inline-block; position: relative; }
+        .wire.cut { opacity: 0.3; pointer-events: none; }
+        .wire.cut::after { content:''; position:absolute; top:40%; left:-2px; right:-2px; height:4px; background:#000; }
+        
+        .big-button { width: 80px; height: 80px; border-radius: 50%; border: 4px solid #fff; display: flex; justify-content: center; align-items: center; font-weight: bold; font-size: 14px; cursor: pointer; color: white; text-shadow: 1px 1px 0 #000; }
+        
+        .keypad-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; width: 100%; }
+        .key-btn { background: #ddd; color: black; padding: 10px; font-size: 18px; border: none; border-radius: 3px; cursor: pointer; }
+        .key-btn.active { background: #00E676; }
+
+        .symbol-row { display: flex; gap: 10px; font-size: 24px; }
+        .sym-btn { background: #444; color: #fff; border: 1px solid #777; padding: 5px 10px; cursor: pointer; border-radius: 3px; }
+        .sym-btn.active { background: #00E676; color: #000; }
+
+        .simon-box { display: flex; gap: 10px; }
+        .simon-light { width: 40px; height: 40px; border-radius: 5px; opacity: 0.3; transition: 0.2s; border: 2px solid #fff; cursor: pointer;}
+        .simon-light.flash { opacity: 1; box-shadow: 0 0 15px currentColor; }
+
+        /* --- MANUAL UI --- */
+        #manualInterface { display: none; text-align: left; padding: 15px; background: #fff; color: #000; line-height: 1.4; font-size: 14px; }
+        .manual-page { border: 2px solid #000; padding: 15px; margin-bottom: 15px; background: #f0f0f0; }
+        .manual-h { border-bottom: 2px solid #000; margin-bottom: 10px; font-weight: bold; font-size: 18px; color: #d32f2f; }
+        .cond { font-weight: bold; color: #0056b3; }
+        .ref-table { width: 100%; border-collapse: collapse; margin-top: 5px; }
+        .ref-table th, .ref-table td { border: 1px solid #999; padding: 4px; text-align: center; }
+    </style>
+</head>
+<body>
+
+    <div id="roleSelect">
+        <h1 style="color:#d32f2f; font-family:'Black Ops One'; font-size: 50px;">DEFUSE: CHAOS</h1>
+        <p>ระเบิดจะสุ่ม 3 อย่างจาก 5 อย่าง<br>เวลา 2 นาที!</p>
+        <button class="role-btn btn-bomb" onclick="startBomb()">💣 คนกู้ (Bomb)</button>
+        <button class="role-btn btn-manual" onclick="startManual()">📖 คู่มือ (Manual)</button>
+        <a href="index.html" style="margin-top:20px; color:#777;">⬅ กลับ</a>
+    </div>
+
+    <div id="bombInterface">
+        <div class="bomb-casing">
+            <div class="info-panel">
+                <span id="serialDisplay">SN: ???</span>
+                <span id="batteryDisplay">BAT: ?</span>
+            </div>
+            <div class="timer-box" id="timer">02:00</div>
+            
+            <div id="modulesContainer"></div>
+        </div>
+    </div>
+
+    <div id="manualInterface">
+        <button onclick="location.reload()" style="float:right; background:#d32f2f; color:white; border:none; padding:5px 10px;">ออก</button>
+        <h2>📖 คู่มือกู้ระเบิด v.CHAOS</h2>
+        
+        <div class="manual-page">
+            <div class="manual-h">1. สายไฟ (Wires)</div>
+            <ul>
+                <li><span class="cond">ไม่มีสีแดง:</span> ตัดเส้นสุดท้าย</li>
+                <li><span class="cond">แดงมากกว่า 1 & เลข SN คี่:</span> ตัดแดงเส้นสุดท้าย</li>
+                <li><span class="cond">มีน้ำเงิน & ถ่าน > 1:</span> ตัดเส้นแรก</li>
+                <li><span class="cond">นอกนั้น:</span> ตัดเส้นที่ 2</li>
+            </ul>
+        </div>
+
+        <div class="manual-page">
+            <div class="manual-h">2. ปุ่มกด (Button)</div>
+            <ul>
+                <li><span class="cond">ปุ่มแดง "DETONATE":</span> กดแล้วปล่อย</li>
+                <li><span class="cond">ปุ่มน้ำเงิน "ABORT":</span> กดค้าง 3 วิแล้วปล่อย</li>
+                <li><span class="cond">ถ่าน > 2 & ปุ่ม "PRESS":</span> กดแล้วปล่อย</li>
+                <li><span class="cond">นอกนั้น:</span> กดค้าง 3 วิแล้วปล่อย</li>
+            </ul>
+        </div>
+
+        <div class="manual-page">
+            <div class="manual-h">3. รหัส (Keypad)</div>
+            <p>กดเรียง <strong>น้อย -> มาก</strong> โดย:</p>
+            <ul>
+                <li><span class="cond">SN มีสระ (A,E,I,O,U):</span> กดเลข คู่ ก่อน คี่</li>
+                <li><span class="cond">SN ไม่มีสระ:</span> กดเลข คี่ ก่อน คู่</li>
+            </ul>
+        </div>
+
+        <div class="manual-page">
+            <div class="manual-h">4. สัญลักษณ์ (Symbols)</div>
+            <p>กดเรียงตามลำดับความสำคัญ:</p>
+            <p style="font-size:20px;">★  &gt;  Ω  &gt;  Ψ  &gt;  Ϙ  &gt;  λ</p>
+            <p>(ถ้ามีตัวไหน ให้กดตัวที่อยู่ทางซ้ายในลิสต์นี้ก่อน)</p>
+        </div>
+
+        <div class="manual-page">
+            <div class="manual-h">5. ไฟกระพริบ (Simon)</div>
+            <table class="ref-table">
+                <tr><th>ไฟกระพริบ</th><th>SN มีสระ</th><th>SN ไม่มีสระ</th></tr>
+                <tr><td style="color:red">แดง</td><td>กด น้ำเงิน</td><td>กด เหลือง</td></tr>
+                <tr><td style="color:blue">น้ำเงิน</td><td>กด แดง</td><td>กด เขียว</td></tr>
+                <tr><td style="color:green">เขียว</td><td>กด เหลือง</td><td>กด น้ำเงิน</td></tr>
+                <tr><td style="color:#d4a017">เหลือง</td><td>กด เขียว</td><td>กด แดง</td></tr>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        let timer = 120; // 2 นาที
+        let interval;
+        let serial = "";
+        let batteries = 0;
+        let solvedModules = 0;
+        let totalModules = 3;
+        
+        // Modules Logic
+        const allModules = ["wires", "button", "keypad", "symbols", "simon"];
+        let activeModules = [];
+
+        function startManual() {
+            document.getElementById('roleSelect').style.display = 'none';
+            document.getElementById('manualInterface').style.display = 'block';
+            document.body.style.background = "#fff";
+        }
+
+        function startBomb() {
+            document.getElementById('roleSelect').style.display = 'none';
+            document.getElementById('bombInterface').style.display = 'block';
+            
+            serial = generateSerial();
+            batteries = Math.floor(Math.random() * 4);
+            document.getElementById('serialDisplay').innerText = "SN: " + serial;
+            document.getElementById('batteryDisplay').innerText = "BAT: " + batteries;
+
+            // Randomize 3 Modules
+            activeModules = allModules.sort(() => 0.5 - Math.random()).slice(0, 3);
+            renderModules();
+
+            interval = setInterval(() => {
+                timer--;
+                let m = Math.floor(timer / 60);
+                let s = timer % 60;
+                document.getElementById('timer').innerText = `${m<10?'0'+m:m}:${s<10?'0'+s:s}`;
+                if (timer <= 0) explode();
+            }, 1000);
+        }
+
+        function generateSerial() {
+            const c = "ABCDE12345";
+            let s = "";
+            for(let i=0; i<6; i++) s += c.charAt(Math.floor(Math.random() * c.length));
+            if(!/\d/.test(s)) s += "1";
+            return s;
+        }
+
+        function renderModules() {
+            const container = document.getElementById('modulesContainer');
+            container.innerHTML = "";
+            
+            activeModules.forEach(mod => {
+                let div = document.createElement('div');
+                div.className = 'module';
+                
+                if(mod === 'wires') initWires(div);
+                else if(mod === 'button') initButton(div);
+                else if(mod === 'keypad') initKeypad(div);
+                else if(mod === 'symbols') initSymbols(div);
+                else if(mod === 'simon') initSimon(div);
+                
+                container.appendChild(div);
+            });
+        }
+
+        // --- MODULE LOGIC IMPLEMENTATION ---
+        
+        // 1. Wires
+        let wireSol = -1;
+        function initWires(div) {
+            div.innerHTML = `<span class="module-title">Wires</span><div id="wireBox"></div>`;
+            const colors = ["red", "blue", "yellow", "black"];
+            let html = "";
+            let wCols = [];
+            for(let i=0; i<5; i++) {
+                let c = colors[Math.floor(Math.random()*colors.length)];
+                wCols.push(c);
+                html += `<div class="wire" id="w${i}" style="background:${c}" onclick="cutW(${i})"></div>`;
+            }
+            div.querySelector('#wireBox').innerHTML = html;
+            
+            // Logic
+            let red = wCols.filter(c=>c=="red").length;
+            let blue = wCols.includes("blue");
+            let odd = parseInt(serial.match(/\d$/)) % 2 !== 0;
+            
+            if(red === 0) wireSol = 4;
+            else if(red > 1 && odd) {
+                for(let i=4; i>=0; i--) if(wCols[i]=="red") { wireSol=i; break; }
+            } else if(blue && batteries > 1) wireSol = 0;
+            else wireSol = 1;
+        }
+        window.cutW = (i) => {
+            document.getElementById(`w${i}`).classList.add('cut');
+            if(i === wireSol) solve(document.getElementById(`w${i}`).parentElement.parentElement);
+            else strike();
+        };
+
+        // 2. Button
+        let btnSol = "";
+        function initButton(div) {
+            div.innerHTML = `<span class="module-title">The Button</span><div id="btnM" class="big-button" onclick="clickBtn()"></div>`;
+            const cols = ["red", "blue", "yellow"];
+            const txts = ["DETONATE", "ABORT", "PRESS"];
+            let c = cols[Math.floor(Math.random()*cols.length)];
+            let t = txts[Math.floor(Math.random()*txts.length)];
+            let b = div.querySelector('#btnM');
+            b.style.backgroundColor = c;
+            b.innerText = t;
+            
+            if(c=="red" && t=="DETONATE") btnSol = "TAP";
+            else if(c=="blue" && t=="ABORT") btnSol = "HOLD";
+            else if(batteries > 2 && t=="PRESS") btnSol = "TAP";
+            else btnSol = "HOLD";
+        }
+        window.clickBtn = () => {
+            let action = confirm("กดค้าง (OK) หรือ กดปล่อย (Cancel)?");
+            let userAction = action ? "HOLD" : "TAP";
+            let b = document.getElementById('btnM');
+            if(userAction === btnSol) {
+                solve(b.parentElement);
+                b.style.opacity = 0.5; b.onclick = null;
+            } else strike();
+        };
+
+        // 3. Keypad
+        let keySeq = [], keyIdx = 0;
+        function initKeypad(div) {
+            div.innerHTML = `<span class="module-title">Keypad</span><div class="keypad-grid" id="keyBox"></div>`;
+            let nums = [1,2,3,4]; // Simplified for chaos
+            let html = "";
+            nums.forEach(n => html += `<button id="k${n}" class="key-btn" onclick="pressK(${n})">${n}</button>`);
+            div.querySelector('#keyBox').innerHTML = html;
+            
+            let hasVowel = /[AEIOU]/.test(serial);
+            if(hasVowel) keySeq = [2,4,1,3]; // Even then Odd
+            else keySeq = [1,3,2,4]; // Odd then Even
+        }
+        window.pressK = (n) => {
+            if(n === keySeq[keyIdx]) {
+                document.getElementById(`k${n}`).classList.add('active');
+                keyIdx++;
+                if(keyIdx>=4) solve(document.getElementById(`k${n}`).parentElement.parentElement);
+            } else {
+                strike();
+                keyIdx = 0;
+                document.querySelectorAll('.key-btn').forEach(b=>b.classList.remove('active'));
+            }
+        };
+
+        // 4. Symbols
+        const syms = ["★", "Ω", "Ψ", "Ϙ", "λ"];
+        let symSeq = [], symIdx = 0;
+        function initSymbols(div) {
+            div.innerHTML = `<span class="module-title">Symbols</span><div class="symbol-row" id="symBox"></div>`;
+            // Pick 3 random
+            let picks = syms.sort(()=>0.5-Math.random()).slice(0,3);
+            // Expected order is based on original list index
+            symSeq = [...picks].sort((a,b) => syms.indexOf(a) - syms.indexOf(b));
+            
+            let html = "";
+            picks.forEach(s => html += `<div id="s${s}" class="sym-btn" onclick="pressS('${s}')">${s}</div>`);
+            div.querySelector('#symBox').innerHTML = html;
+        }
+        window.pressS = (s) => {
+            if(s === symSeq[symIdx]) {
+                document.getElementById(`s${s}`).classList.add('active');
+                symIdx++;
+                if(symIdx>=3) solve(document.getElementById(`s${s}`).parentElement.parentElement);
+            } else {
+                strike();
+                symIdx = 0;
+                document.querySelectorAll('.sym-btn').forEach(b=>b.classList.remove('active'));
+            }
+        }
+
+        // 5. Simon Says
+        let simonSeq = [], userSimonIdx = 0;
+        function initSimon(div) {
+            div.innerHTML = `<span class="module-title">Simon</span><div class="simon-box" id="simBox"></div>`;
+            const cols = ["red", "blue", "green", "yellow"];
+            let html = "";
+            cols.forEach(c => html += `<div id="sim${c}" class="simon-light" style="background:${c}" onclick="pressSim('${c}')"></div>`);
+            div.querySelector('#simBox').innerHTML = html;
+            
+            // Logic: Flash 1 color
+            let flashCol = cols[Math.floor(Math.random()*4)];
+            let hasVowel = /[AEIOU]/.test(serial);
+            let target = "";
+            
+            // Map
+            if(hasVowel) {
+                if(flashCol=="red") target="blue";
+                if(flashCol=="blue") target="red";
+                if(flashCol=="green") target="yellow";
+                if(flashCol=="yellow") target="green";
+            } else {
+                if(flashCol=="red") target="yellow";
+                if(flashCol=="blue") target="green";
+                if(flashCol=="green") target="blue";
+                if(flashCol=="yellow") target="red";
+            }
+            simonSeq = [target];
+            
+            // Start Flashing
+            setInterval(() => {
+                let el = document.getElementById(`sim${flashCol}`);
+                if(el && solvedModules < 3) {
+                    el.classList.add('flash');
+                    setTimeout(()=>el.classList.remove('flash'), 500);
+                }
+            }, 2000);
+        }
+        window.pressSim = (c) => {
+            if(c === simonSeq[0]) {
+                solve(document.getElementById(`sim${c}`).parentElement.parentElement);
+                simonSeq = []; // Stop logic
+            } else strike();
+        }
+
+        // Global Funcs
+        function solve(el) {
+            if(el.style.borderColor == "rgb(0, 230, 118)") return;
+            el.style.borderColor = "#00E676";
+            el.style.boxShadow = "0 0 15px #00E676";
+            solvedModules++;
+            if(solvedModules >= 3) win();
+        }
+
+        function strike() {
+            timer -= 30;
+            document.body.style.background = "red";
+            setTimeout(() => document.body.style.background = "#1a1a1a", 200);
+            if(navigator.vibrate) navigator.vibrate(500);
+            if(timer <= 0) explode();
+        }
+
+        function explode() {
+            clearInterval(interval);
+            document.body.innerHTML = "<h1 style='color:red;font-size:80px;margin-top:20%'>BOOM!</h1><p>ตายหมู่</p><button onclick='location.reload()' style='font-size:20px;padding:10px;'>เล่นใหม่</button>";
+            if(navigator.vibrate) navigator.vibrate(2000);
+        }
+
+        function win() {
+            clearInterval(interval);
+            document.body.innerHTML = "<h1 style='color:green;font-size:60px;margin-top:20%'>DEFUSED!</h1><p>รอดแล้วโว้ย</p><button onclick='location.reload()' style='font-size:20px;padding:10px;'>เล่นอีก</button>";
+        }
+
+    </script>
+</body>
+</html>

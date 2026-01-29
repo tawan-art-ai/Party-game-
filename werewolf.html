@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+    <title>Werewolf: Ultimate 🌕</title>
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-night: #0F1020;
+            --bg-day: #FFFDE7;
+            --text-night: #fff;
+            --text-day: #333;
+            --card-night: rgba(255,255,255,0.08);
+            
+            --wolf: #FF3D5E;
+            --villager: #00E676;
+            --vampire: #9C27B0;
+            --neutral: #FFC107;
+        }
+
+        body {
+            background: var(--bg-night);
+            color: var(--text-night);
+            font-family: 'Kanit', sans-serif;
+            margin: 0; padding: 0;
+            min-height: 100vh;
+            display: flex; flex-direction: column;
+            transition: background 0.5s ease, color 0.5s ease;
+            overflow-x: hidden;
+        }
+
+        body.day-mode { background: var(--bg-day); color: var(--text-day); }
+
+        .container { max-width: 600px; margin: 0 auto; padding: 20px; width: 100%; box-sizing: border-box; }
+        .hidden { display: none !important; }
+
+        /* BUTTONS */
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white; border: none; padding: 15px 30px; width: 100%;
+            font-size: 18px; border-radius: 15px; cursor: pointer; font-weight: bold;
+            box-shadow: 0 5px 15px rgba(118, 75, 162, 0.4); margin-top: 20px;
+            transition: transform 0.2s;
+        }
+        .btn:active { transform: scale(0.97); }
+
+        /* CATEGORY TABS */
+        .category-scroll {
+            display: flex; gap: 10px; overflow-x: auto; padding: 10px 0; margin-bottom: 5px;
+            -webkit-overflow-scrolling: touch;
+        }
+        .cat-btn {
+            padding: 8px 16px; border-radius: 20px; background: rgba(255,255,255,0.1); 
+            color: #aaa; white-space: nowrap; cursor: pointer; border: 1px solid transparent; transition: 0.2s;
+        }
+        body.day-mode .cat-btn { background: #eee; color: #666; }
+        .cat-btn.active { background: #764ba2; color: white; border-color: #764ba2; }
+
+        /* ROLE LIST */
+        .role-list { height: 50vh; overflow-y: auto; padding-right: 5px; scroll-behavior: smooth; }
+        .role-item {
+            background: var(--card-night); padding: 12px; margin-bottom: 8px; border-radius: 12px;
+            display: flex; justify-content: space-between; align-items: center; border-left: 5px solid #555;
+            transition: background 0.2s; position: relative;
+        }
+        body.day-mode .role-item { background: #fff; border: 1px solid #ddd; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+
+        .role-del-btn {
+            position: absolute; right: 5px; top: 5px; color: #FF3D5E; background: none; border: none; font-size: 12px; cursor: pointer;
+        }
+
+        .role-info h4 { margin: 0; font-size: 16px; }
+        .role-info small { font-size: 12px; opacity: 0.7; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 200px; }
+        
+        .counter-ui { display: flex; align-items: center; gap: 10px; }
+        .c-btn { width: 32px; height: 32px; background: #333; color: white; border-radius: 50%; display:flex; align-items:center; justify-content:center; cursor: pointer; font-weight:bold;}
+        body.day-mode .c-btn { background: #eee; color: #333; }
+        .c-val { width: 20px; text-align: center; font-weight: bold; }
+
+        /* MONITOR UI */
+        .monitor-header {
+            position: sticky; top: 0; z-index: 99;
+            background: #1e1e2d; padding: 15px; border-radius: 0 0 20px 20px;
+            display: flex; justify-content: space-between; align-items: center;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.3); margin: -20px -20px 20px -20px;
+        }
+        body.day-mode .monitor-header { background: #FFD740; color: black; }
+
+        .tool-bar { display: flex; gap: 10px; }
+        .tool-btn { background: rgba(255,255,255,0.2); border: none; color: inherit; width: 40px; height: 40px; border-radius: 50%; font-size: 20px; cursor: pointer; display: flex; justify-content: center; align-items: center; }
+
+        .player-row {
+            background: var(--card-night); padding: 15px; margin-bottom: 10px; border-radius: 15px;
+            border-left: 6px solid #555; position: relative; transition: all 0.3s;
+        }
+        body.day-mode .player-row { background: #fff; border: 1px solid #ddd; }
+        .player-row.dead { filter: grayscale(1); opacity: 0.6; background: #000 !important; border-color: #333 !important;}
+
+        .status-badge { font-size: 10px; padding: 2px 6px; background: #ff4081; color: white; border-radius: 4px; margin-left: 5px; }
+        .note-input { width: 100%; background: rgba(0,0,0,0.2); border: none; color: inherit; padding: 5px; border-radius: 5px; font-size: 12px; margin-top: 8px; font-family: 'Kanit'; }
+        body.day-mode .note-input { background: #f0f0f0; }
+
+        .action-bar { display: flex; gap: 5px; margin-top: 8px; overflow-x: auto; padding-bottom: 2px; }
+        .act-btn { padding: 4px 10px; font-size: 11px; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); color: inherit; border-radius: 20px; white-space: nowrap; cursor: pointer; }
+        body.day-mode .act-btn { background: #eee; border-color: #ddd; }
+
+        /* MODAL */
+        .modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.9); z-index: 1000; display: flex; justify-content: center; align-items: center; }
+        .modal-box { background: #222; padding: 20px; border-radius: 15px; width: 90%; max-width: 400px; color: white; max-height: 80vh; overflow-y: auto; text-align: left; }
+        input, textarea, select { width: 100%; padding: 10px; margin: 5px 0 15px 0; background: #333; border: none; color: white; border-radius: 5px; box-sizing: border-box; font-family: 'Kanit';}
+        
+        .wiki-item { border-bottom: 1px solid #444; padding: 10px 0; }
+        .wiki-title { font-weight: bold; color: #FFD740; font-size: 18px; }
+        .wiki-desc { font-size: 14px; opacity: 0.8; line-height: 1.5; white-space: pre-wrap; }
+
+        /* ANIMATIONS */
+        .fade-in { animation: fadeIn 0.4s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .reveal-card { background: #222; padding: 30px; border-radius: 20px; border: 2px solid #444; margin-top: 20px; }
+        body.day-mode .reveal-card { background: #fff; border-color: #eee; box-shadow: 0 10px 30px rgba(0,0,0,0.1); }
+
+    </style>
+</head>
+<body>
+
+    <div id="phase-setting" class="container fade-in">
+        <h1 style="background: -webkit-linear-gradient(45deg, #00E676, #00B0FF); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 5px;">WEREWOLF The Ultimate </h1>
+        <a href="index.html" style="color: #aaa; text-decoration: none;">⬅ Menu</a>
+        
+        <div class="category-scroll">
+            <div class="cat-btn active" onclick="filterRoles('all', this)">ทั้งหมด</div>
+            <div class="cat-btn" onclick="filterRoles('villager', this)">👱 ชาวบ้าน</div>
+            <div class="cat-btn" onclick="filterRoles('wolf', this)">🐺 หมาป่า</div>
+            <div class="cat-btn" onclick="filterRoles('vampire', this)">🧛 แวมไพร์</div>
+            <div class="cat-btn" onclick="filterRoles('neutral', this)">🤡 คนกลาง</div>
+            <div class="cat-btn" style="border: 1px solid var(--neutral); color: var(--neutral);" onclick="openCustomModal()">+ สร้างบท</div>
+        </div>
+
+        <div id="role-list" class="role-list"></div>
+
+        <div style="background: rgba(100,100,255,0.1); padding: 15px; border-radius: 10px; margin-top: 10px; display: flex; justify-content: space-between; align-items: center;">
+            <span>ผู้เล่นทั้งหมด:</span>
+            <span id="total-players" style="font-weight: bold; font-size: 24px; color: #00E676;">0</span>
+        </div>
+
+        <button class="btn" onclick="goToNames()">ถัดไป: ใส่ชื่อผู้เล่น</button>
+    </div>
+
+    <div id="phase-naming" class="container hidden fade-in">
+        <h2>📝 รายชื่อผู้เล่น</h2>
+        <p style="opacity: 0.7; font-size: 14px; margin-top: -5px;">ใส่ชื่อตามจำนวนที่เลือก</p>
+        <div id="name-inputs" style="max-height: 60vh; overflow-y: auto;"></div>
+        <button class="btn" onclick="goToReveal()">แจกบทบาท</button>
+    </div>
+
+    <div id="phase-reveal" class="container hidden fade-in" style="text-align: center;">
+        <div id="reveal-waiting">
+            <h2 style="margin-top: 50px;">ส่งโทรศัพท์ให้...</h2>
+            <h1 id="reveal-name" style="font-size: 40px; color: #764ba2; margin: 20px 0;">NAME</h1>
+            <div style="font-size: 80px; margin-bottom: 30px;">📱</div>
+            <p style="opacity: 0.6;">ห้ามให้คนอื่นเห็นนะ!</p>
+            <button class="btn" onclick="showCard()">กดเพื่อดูบทบาท</button>
+        </div>
+
+        <div id="reveal-card" class="hidden">
+            <div class="reveal-card">
+                <div id="card-icon" style="font-size: 80px;">🐺</div>
+                <h1 id="card-role" style="color: #FF3D5E; margin: 10px 0;">Role Name</h1>
+                <p id="card-desc" style="opacity: 0.9; line-height: 1.6; white-space: pre-wrap; font-size: 16px;">Description</p>
+            </div>
+            <button class="btn" style="background: #333;" onclick="nextPerson()">จำได้แล้ว (ส่งต่อ)</button>
+        </div>
+    </div>
+
+    <div id="phase-buffer" class="container hidden" style="display:flex; flex-direction:column; justify-content:center; height:80vh; text-align:center;">
+        <h1 style="animation: pulse 1s infinite;">LOADING...</h1>
+        <p style="opacity:0.6;">กำลังเข้าสู่หน้าผู้คุมเกม (ห้ามแอบดู)</p>
+    </div>
+
+    <div id="phase-monitor" class="container hidden" style="padding: 0;">
+        <div class="monitor-header">
+            <div style="display: flex; align-items: center; gap: 10px;">
+                <div id="phase-icon" style="font-size: 30px;">🌙</div>
+                <div>
+                    <h2 id="phase-title" style="font-size: 18px;">คืนที่ 1</h2>
+                    <span id="phase-sub" style="font-size: 12px; opacity: 0.7;">หมาป่าออกล่า...</span>
+                </div>
+            </div>
+            <div class="tool-bar">
+                <button class="tool-btn" onclick="openWikiModal()" title="ดูบทบาททั้งหมด">❓</button>
+                <button class="tool-btn" onclick="randomDrunkRole()" title="สุ่มบทคนเมา">🍺</button>
+                <button class="tool-btn" onclick="togglePhase()" title="เปลี่ยนเวลา">☀️</button>
+            </div>
+        </div>
+
+        <div id="monitor-list" style="padding: 0 20px 100px 20px;"></div>
+        
+        <div style="position: fixed; bottom: 0; left: 0; width: 100%; background: #111; padding: 15px; box-sizing: border-box; display: flex; gap: 10px;">
+             <button style="flex:1; background:#444; border:none; color:white; padding:10px; border-radius:10px; font-weight:bold;" onclick="if(confirm('ล้างเกม?')) location.reload()">Reset Game</button>
+        </div>
+    </div>
+
+    <div id="custom-modal" class="modal hidden">
+        <div class="modal-box">
+            <h3>สร้างบทบาทใหม่</h3>
+            <input type="text" id="custom-name" placeholder="ชื่อบทบาท (เช่น มือปืน, สายลับ)">
+            <textarea id="custom-desc" placeholder="ความสามารถละเอียด... (เช่น ฆ่าคนได้ 1 ครั้ง)" rows="3"></textarea>
+            <select id="custom-team">
+                <option value="villager">ฝ่ายชาวบ้าน (เขียว)</option>
+                <option value="wolf">ฝ่ายหมาป่า (แดง)</option>
+                <option value="vampire">ฝ่ายแวมไพร์ (ม่วง)</option>
+                <option value="neutral">ฝ่ายคนกลาง (เหลือง)</option>
+            </select>
+            <div style="display: flex; gap: 10px;">
+                <button class="btn" onclick="saveCustomRole()">บันทึกถาวร</button>
+                <button class="btn" style="background: #555;" onclick="closeModal('custom-modal')">ยกเลิก</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="wiki-modal" class="modal hidden">
+        <div class="modal-box" style="max-height: 85vh;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+                <h3>📚 คัมภีร์บทบาท</h3>
+                <button onclick="closeModal('wiki-modal')" style="background:none; border:none; color:white; font-size:20px;">✖</button>
+            </div>
+            <input type="text" id="wiki-search" placeholder="🔍 ค้นหา..." onkeyup="searchWiki()" style="margin-bottom:10px;">
+            <div id="wiki-content"></div>
+        </div>
+    </div>
+
+    <script>
+        // --- 1. CORE ROLE DATABASE (ละเอียด + ชัดเจน) ---
+        const standardRoles = [
+            // 🐺 WEREWOLF TEAM
+            { id: 'werewolf', cat: 'wolf', name: 'หมาป่า', icon: '🐺', color: '#FF3D5E', desc: '• หน้าที่: ฆ่าชาวบ้านให้หมด\n• ความสามารถ: ทุกคืนตื่นขึ้นมาเลือกเหยื่อ 1 คนเพื่อฆ่า\n• เงื่อนไขชนะ: เหลือรอดจนจำนวนหมาป่าเท่ากับชาวบ้าน', def: 2 },
+            { id: 'white_wolf', cat: 'wolf', name: 'หมาป่าขาว', icon: '🐩', color: '#FF3D5E', desc: '• หน้าที่: ทรยศฝูงหมาป่า\n• ความสามารถ: ตื่นพร้อมหมาป่า แต่ทุกๆ 2 คืน สามารถเลือกฆ่าหมาป่าด้วยกันเองได้\n• เงื่อนไขชนะ: ต้องเหลือรอดเป็น "คนสุดท้าย" ในเกม', def: 0 },
+            { id: 'wolf_cub', cat: 'wolf', name: 'ลูกหมาป่า', icon: '🐕', color: '#FF3D5E', desc: '• ความสามารถ: หากลูกหมาป่าตาย (ถูกโหวต/ถูกฆ่า) คืนถัดไปฝูงหมาป่าจะบ้าคลั่งและฆ่าได้ 2 ศพ!', def: 0 },
+            { id: 'sorcerer', cat: 'wolf', name: 'หมอผี', icon: '🧙‍♂️', color: '#FF3D5E', desc: '• ฝ่าย: หมาป่า (แต่หมาป่าไม่รู้จัก)\n• ความสามารถ: ทุกคืนเลือกส่อง 1 คน เพื่อหาว่าใครคือ "ผู้หยั่งรู้ (Seer)"\n• ทริค: ผู้หยั่งรู้จะส่องเห็นหมอผีเป็น "ชาวบ้าน"', def: 0 },
+            { id: 'minion', cat: 'wolf', name: 'สมุนปีศาจ', icon: '😈', color: '#FF3D5E', desc: '• ฝ่าย: หมาป่า (รู้ว่าใครเป็นหมา แต่หมาไม่รู้ว่าเราเป็นสมุน)\n• ความสามารถ: ปั่นป่วนการโหวตตอนเช้า ปกป้องหมาป่า\n• ทริค: ยอมตายแทนหมาป่าได้', def: 0 },
+            { id: 'fruit_brute', cat: 'wolf', name: 'หมามังสวิรัติ', icon: '🥦', color: '#FF3D5E', desc: '• ความสามารถ: เหมือนหมาป่าปกติ แต่ถ้าเพื่อนตายหมด เหลือตัวคนเดียว จะไม่สามารถฆ่าใครได้อีก (ต้องรอโดนเผาอย่างเดียว)', def: 0 },
+            { id: 'alpha', cat: 'wolf', name: 'หมาป่าวัยรุ่น', icon: '🧢', color: '#FF3D5E', desc: '• เงื่อนไขพิเศษ: ในช่วงกลางวัน ต้องพูดคำว่า "หมาป่า" ให้ได้ อย่างน้อย 1 ครั้งก่อนปิดโหวต ไม่งั้นจะตายในคืนถัดไป', def: 0 },
+            { id: 'cursed', cat: 'wolf', name: 'คนถูกสาป', icon: '🤕', color: '#FF3D5E', desc: '• เริ่มต้น: เป็นฝ่ายชาวบ้าน\n• ความสามารถ: หากถูกหมาป่ากัดตอนกลางคืน "จะไม่ตาย" แต่จะ "กลายร่าง" เป็นหมาป่าในคืนถัดไป', def: 0 },
+            { id: 'traitor', cat: 'wolf', name: 'คนทรยศ', icon: '👎', color: '#FF3D5E', desc: '• เริ่มต้น: เป็นฝ่ายชาวบ้าน\n• ความสามารถ: หากหมาป่าตัวจริงตายหมดโลก คนทรยศจะ "ปลุกสัญชาตญาณ" และกลายเป็นหมาป่าตัวใหม่ทันที', def: 0 },
+
+            // 👱 VILLAGER TEAM (MAIN)
+            { id: 'villager', cat: 'villager', name: 'ชาวบ้าน', icon: '👱', color: '#00E676', desc: '• หน้าที่: หาตัวหมาป่าให้เจอ\n• ความสามารถ: ไม่มีพลังพิเศษ แต่เสียงโหวตของคุณสำคัญที่สุด', def: 3 },
+            { id: 'seer', cat: 'villager', name: 'ผู้หยั่งรู้ (Seer)', icon: '🔮', color: '#00E676', desc: '• ความสามารถ: ทุกคืนเลือก 1 คน เพื่อดูว่าเป็น "หมาป่า/ไลแค่น" หรือไม่ (Mod ตอบแค่ ใช่/ไม่ใช่)\n• สำคัญ: เป็นเป้าหมายอันดับ 1 ของหมาป่า', def: 1 },
+            { id: 'doctor', cat: 'villager', name: 'หมอ/การ์ด', icon: '💉', color: '#00E676', desc: '• ความสามารถ: ทุกคืนเลือกปกป้องคนได้ 1 คน (กันหมาป่ากัด)\n• ข้อห้าม: ห้ามเลือกปกป้องคนเดิม 2 คืนติดกัน (กันตัวเองได้)', def: 1 },
+            { id: 'witch', cat: 'villager', name: 'แม่มด', icon: '🧙‍♀️', color: '#00E676', desc: '• ไอเทม: มี 2 ขวด (ใช้ได้ขวดละครั้งตลอดเกม)\n1. ยาพิษ: เลือกฆ่าใครก็ได้ 1 คน\n2. ยาชุบ: ชุบคนที่เพิ่งตายในคืนนั้น', def: 1 },
+            { id: 'hunter', cat: 'villager', name: 'นายพราน', icon: '🔫', color: '#00E676', desc: '• ความสามารถ: ทันทีที่ตาย (โดนโหวต/โดนฆ่า) สามารถเลือกยิงใครก็ได้ 1 คนให้ตายตามไปด้วย', def: 0 },
+            { id: 'cupid', cat: 'villager', name: 'กามเทพ', icon: '💘', color: '#00E676', desc: '• ความสามารถ: คืนแรกเลือกคน 2 คนให้เป็น "คู่รัก"\n• เงื่อนไข: หากคนนึงตาย อีกคนต้องตายตามทันที (คู่รักชนะร่วมกันได้แม้คนละเผ่า)', def: 0 },
+
+            // 👱 VILLAGER TEAM (SPECIAL)
+            { id: 'medium', cat: 'villager', name: 'คนทรง', icon: '👻', color: '#00E676', desc: '• ความสามารถ: ทุกคืนจะได้รู้ว่า "คนที่โดนโหวตตายเมื่อเช้า" เป็นคนดี หรือ หมาป่า', def: 0 },
+            { id: 'priest', cat: 'villager', name: 'นักบวช', icon: '✝️', color: '#00E676', desc: '• ความสามารถ: เลือกสาดน้ำมนต์ใส่ 1 คน\n- ถ้าเป็นหมาป่า/แวมไพร์: ตายทันที\n- ถ้าเป็นคน: ไม่เกิดผล\n(ใช้ได้ 1 ครั้ง)', def: 0 },
+            { id: 'prince', cat: 'villager', name: 'เจ้าชาย', icon: '👑', color: '#00E676', desc: '• ความสามารถ: หากถูกโหวตประหาร จะไม่ตาย และเปิดเผยยศว่าเป็นเจ้าชาย (รอดได้ 1 ครั้ง)', def: 0 },
+            { id: 'lycan', cat: 'villager', name: 'ลูกผสม (Lycan)', icon: '🐾', color: '#00E676', desc: '• สถานะ: เป็นชาวบ้าน 100%\n• ความซวย: หากผู้หยั่งรู้ (Seer) มาส่อง จะเห็นว่าเป็น "หมาป่า"', def: 0 },
+            { id: 'fool', cat: 'villager', name: 'คนโง่', icon: '🤪', color: '#00E676', desc: '• ความสามารถ: โหวตใครไม่ได้เลย (เสียงไม่นับ) จนกว่าจะมีคนตายครบ 3 ศพ ถึงจะหายโง่', def: 0 },
+            { id: 'drunk', cat: 'villager', name: 'ขี้เมา', icon: '🍺', color: '#00E676', desc: '• สถานะ: ไม่รู้บทตัวเองใน 2 คืนแรก\n• ความสามารถ: คืนที่ 3 Mod จะสุ่มบทใหม่ให้ (อาจเป็นหมา หรือคนดีก็ได้)', def: 0 },
+            { id: 'insomniac', cat: 'villager', name: 'คนนอนดึก', icon: '👀', color: '#00E676', desc: '• ความสามารถ: ทุกคืนเลือกดู 1 บ้าน ว่าเขา "ตื่น" หรือไม่ (คนมีบทบาท = ตื่น / ชาวบ้าน = หลับ)', def: 0 },
+            { id: 'old_hag', cat: 'villager', name: 'หญิงชรา', icon: '👵', color: '#00E676', desc: '• ความสามารถ: ทุกคืนเลือก "ไล่" คนออกจากหมู่บ้าน 1 วัน (คนนั้นจะพูดไม่ได้ โหวตไม่ได้ แต่หมาก็กัดไม่ตาย)', def: 0 },
+            { id: 'spell_caster', cat: 'villager', name: 'ผู้ร่ายคำสาปใบ้', icon: '🤐', color: '#00E676', desc: '• ความสามารถ: ทุกคืนเลือก "สาปใบ้" 1 คน คนนั้นห้ามพูดเด็ดขาดในวันรุ่งขึ้น (แต่โหวตได้)', def: 0 },
+            { id: 'mason', cat: 'villager', name: 'เมสัน', icon: '🧱', color: '#00E676', desc: '• ความสามารถ: คืนแรกจะรู้ว่าใครเป็นเมสันด้วยกัน\n• ข้อห้าม: ห้ามบอกใครว่าเป็นเมสัน ถ้าความแตก ตายหมู่!', def: 0 },
+            { id: 'lucky_man', cat: 'villager', name: 'คนดวงดี', icon: '🍀', color: '#00E676', desc: '• ความสามารถ: รอดตายได้ 1 ครั้งจากทุกกรณี (โดนเผา/โดนกิน) โดยไม่รู้ตัว', def: 0 },
+            { id: 'aura_seer', cat: 'villager', name: 'แม่หมอจิตสัมผัส', icon: '🔮', color: '#00E676', desc: '• ความสามารถ: ทุกคืนส่องดู "สี" ของผู้เล่น (เขียว=ดี / แดง=ร้าย / เหลือง=กลางๆ) ไม่ระบุบทเจาะจง', def: 0 },
+            { id: 'beast_hunter', cat: 'villager', name: 'นักล่าสัตว์ร้าย', icon: '🗡️', color: '#00E676', desc: '• ความสามารถ: ถ้าคืนไหนหมาป่าเลือกฆ่าตัวเขา หมาป่าตัวนั้นจะตายตกไปตามกัน (ตายคู่)', def: 0 },
+
+            // 🧛 VAMPIRE TEAM
+            { id: 'vampire', cat: 'vampire', name: 'แวมไพร์', icon: '🧛', color: '#9C27B0', desc: '• ความสามารถ: ดูดเลือด 1 คนต่อคืน\n• ผลลัพธ์: เหยื่อจะไม่ตายทันที แต่จะตายในตอนเย็นของวันถัดไป (และเสียงโหวตเหยื่อจะเป็น 0)', def: 0 },
+            { id: 'bat', cat: 'vampire', name: 'ค้างคาว', icon: '🦇', color: '#9C27B0', desc: '• ความสามารถ: ทุกคืน ถาม Mod ได้ 1 คำถามว่า "คนนี้ เป็นบทนี้ ใช่หรือไม่?" (Mod ตอบ ใช่/ไม่ใช่)', def: 0 },
+
+            // 🤡 NEUTRAL / OTHER
+            { id: 'serial_killer', cat: 'neutral', name: 'ฆาตกรต่อเนื่อง', icon: '🩸', color: '#FF9100', desc: '• เป้าหมาย: ฆ่าทุกคนให้หมด\n• ความสามารถ: ฆ่าคนได้คืนละ 1 คน (หมาป่ากัดฆาตกรไม่ตาย)', def: 0 },
+            { id: 'tanner', cat: 'neutral', name: 'คนสิ้นหวัง', icon: '😫', color: '#FFC107', desc: '• เป้าหมาย: "อยากตาย"\n• เงื่อนไขชนะ: ทำยังไงก็ได้ให้ชาวบ้านโหวตเผาตัวเองตาย จะชนะเกมทันที', def: 0 },
+            { id: 'hoodlum', cat: 'neutral', name: 'อันธพาล', icon: '🕶️', color: '#FFC107', desc: '• เป้าหมาย: เลือกเหยื่อ 2 คนในคืนแรก ถ้า 2 คนนั้นตายก่อนจบเกม เราชนะ', def: 0 },
+            { id: 'pyromaniac', cat: 'neutral', name: 'นักวางเพลิง', icon: '🔥', color: '#FF9100', desc: '• ความสามารถ: ทุกคืนเลือก "ราดน้ำมัน" ใส่ 1 คน (เหยื่อไม่รู้ตัว)\n• ไม้ตาย: คืนไหนก็ได้ เลือก "จุดไฟ" เพื่อเผาทุกคนที่ราดน้ำมันไว้ให้ตายพร้อมกัน', def: 0 },
+            { id: 'killer', cat: 'neutral', name: 'ฆาตกรรับจ้าง', icon: '🔪', color: '#FF9100', desc: '• ความสามารถ: เลือกฆ่าคนได้ 1 ครั้ง\n• ความเสี่ยง: ถ้าฆ่าผิดไปโดนหมาป่า ตัวเองจะตายในวันถัดไป', def: 0 }
+        ];
+
+        let roleDB = []; // Will be populated with Standard + Custom
+        let gameConfig = {};
+        let players = [];
+        let isNight = true;
+        let nightCount = 1;
+        let currentRevealIdx = 0;
+
+        // --- INIT ---
+        window.onload = () => {
+            loadRoles();
+            updateTotal();
+        };
+
+        function loadRoles() {
+            // Load Standard
+            roleDB = [...standardRoles];
+            // Load Custom from LocalStorage
+            const customRoles = JSON.parse(localStorage.getItem('ww_custom_roles')) || [];
+            roleDB.push(...customRoles);
+            
+            renderRoles();
+        }
+
+        // --- 1. SETTING PHASE ---
+        function filterRoles(cat, btn) {
+            document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
+            if(btn) btn.classList.add('active');
+            
+            const list = document.getElementById('role-list');
+            list.innerHTML = "";
+            
+            roleDB.forEach(r => {
+                if (cat !== 'all' && r.cat !== cat) return;
+                createRoleItem(r, list);
+            });
+        }
+
+        function createRoleItem(r, container) {
+            if (gameConfig[r.id] === undefined) gameConfig[r.id] = r.def;
+            let borderC = r.color;
+            let delBtn = r.id.startsWith('custom_') 
+                ? `<button class="role-del-btn" onclick="deleteCustomRole('${r.id}')">🗑️ ลบ</button>` 
+                : '';
+
+            container.innerHTML += `
+                <div class="role-item" style="border-left-color:${borderC}">
+                    ${delBtn}
+                    <div class="role-info" onclick="showWiki('${r.id}')">
+                        <div style="display:flex; align-items:center; gap:5px;">
+                            <span style="font-size:24px;">${r.icon}</span>
+                            <h4 style="color:${r.color}">${r.name}</h4>
+                        </div>
+                        <small>${r.desc.replace(/\n/g, " ")}</small>
+                    </div>
+                    <div class="counter-ui">
+                        <div class="c-btn" onclick="updateCount('${r.id}', -1)">-</div>
+                        <div class="c-val" id="cnt-${r.id}">${gameConfig[r.id]}</div>
+                        <div class="c-btn" onclick="updateCount('${r.id}', 1)">+</div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderRoles() {
+            // Re-render current filter (default 'all')
+            const activeBtn = document.querySelector('.cat-btn.active');
+            let cat = 'all';
+            if (activeBtn) {
+                // Determine cat from onclick attribute or text is tricky, simplify:
+                if(activeBtn.innerText.includes('ชาวบ้าน')) cat = 'villager';
+                else if(activeBtn.innerText.includes('หมาป่า')) cat = 'wolf';
+                else if(activeBtn.innerText.includes('แวมไพร์')) cat = 'vampire';
+                else if(activeBtn.innerText.includes('คนกลาง')) cat = 'neutral';
+            }
+            // Simple render all for init
+            const list = document.getElementById('role-list');
+            list.innerHTML = "";
+            roleDB.forEach(r => {
+                if(cat !== 'all' && r.cat !== cat) return;
+                createRoleItem(r, list);
+            });
+        }
+
+        function updateCount(id, delta) {
+            if (gameConfig[id] + delta >= 0) {
+                gameConfig[id] += delta;
+                document.getElementById(`cnt-${id}`).innerText = gameConfig[id];
+                updateTotal();
+            }
+        }
+
+        function updateTotal() {
+            let total = Object.values(gameConfig).reduce((a, b) => a + b, 0);
+            document.getElementById('total-players').innerText = total;
+        }
+
+        // --- 2. LOGIC PHASES ---
+        function goToNames() {
+            let total = parseInt(document.getElementById('total-players').innerText);
+            if (total < 3) return alert("ต้องมีผู้เล่นอย่างน้อย 3 คน");
+            
+            document.getElementById('phase-setting').classList.add('hidden');
+            document.getElementById('phase-naming').classList.remove('hidden');
+            
+            const div = document.getElementById('name-inputs');
+            div.innerHTML = "";
+            for(let i=0; i<total; i++) {
+                div.innerHTML += `<input type="text" class="p-name-in" placeholder="ชื่อคนที่ ${i+1}" style="width:100%; padding:15px; margin-bottom:10px; border-radius:12px; border:none; background:rgba(255,255,255,0.1); color:inherit; font-family:'Kanit';">`;
+            }
+        }
+
+        function goToReveal() {
+            let inputs = document.querySelectorAll('.p-name-in');
+            let names = Array.from(inputs).map((inp, i) => inp.value.trim() || `Player ${i+1}`);
+            
+            let deck = [];
+            for (let [id, count] of Object.entries(gameConfig)) {
+                let role = roleDB.find(r => r.id === id);
+                for(let i=0; i<count; i++) deck.push(role);
+            }
+            deck.sort(() => Math.random() - 0.5);
+
+            players = names.map((n, i) => ({
+                name: n, role: deck[i], isDead: false, status: [], note: ""
+            }));
+
+            document.getElementById('phase-naming').classList.add('hidden');
+            document.getElementById('phase-reveal').classList.remove('hidden');
+            updateReveal();
+        }
+
+        function updateReveal() {
+            document.getElementById('reveal-waiting').classList.remove('hidden');
+            document.getElementById('reveal-card').classList.add('hidden');
+            document.getElementById('reveal-name').innerText = players[currentRevealIdx].name;
+        }
+
+        function showCard() {
+            let p = players[currentRevealIdx];
+            document.getElementById('reveal-waiting').classList.add('hidden');
+            document.getElementById('reveal-card').classList.remove('hidden');
+            
+            document.getElementById('card-icon').innerText = p.role.icon;
+            document.getElementById('card-role').innerText = p.role.name;
+            document.getElementById('card-role').style.color = p.role.color;
+            document.getElementById('card-desc').innerText = p.role.desc;
+        }
+
+        function nextPerson() {
+            currentRevealIdx++;
+            if (currentRevealIdx < players.length) {
+                updateReveal();
+            } else {
+                document.getElementById('phase-reveal').classList.add('hidden');
+                document.getElementById('phase-buffer').classList.remove('hidden');
+                setTimeout(() => {
+                    document.getElementById('phase-buffer').classList.add('hidden');
+                    document.getElementById('phase-monitor').classList.remove('hidden');
+                    renderMonitor();
+                }, 3000);
+            }
+        }
+
+        // --- 3. MONITOR PHASE ---
+        function renderMonitor() {
+            const div = document.getElementById('monitor-list');
+            div.innerHTML = "";
+            
+            players.forEach((p, i) => {
+                let deadClass = p.isDead ? 'dead' : '';
+                let statusHtml = p.status.map(s => `<span class="status-badge">${s}</span>`).join('');
+                
+                div.innerHTML += `
+                    <div class="player-row ${deadClass}" style="border-left-color:${p.role.color}">
+                        <div style="display:flex; justify-content:space-between; align-items:start;">
+                            <div style="flex:1;">
+                                <div style="font-weight:bold; font-size:18px;">${p.name} ${statusHtml}</div>
+                                <div style="font-size:13px; color:${p.role.color}; margin-top:2px;">
+                                    ${p.role.icon} ${p.role.name}
+                                </div>
+                                <input type="text" class="note-input" placeholder="📝 โน้ต..." value="${p.note}" oninput="updateNote(${i}, this.value)">
+                            </div>
+                            <button onclick="toggleLife(${i})" style="background:${p.isDead ? '#00E676' : '#FF3D5E'}; color:white; border:none; border-radius:10px; padding:0 15px; height:40px; font-weight:bold; margin-left:10px; box-shadow:0 3px 10px rgba(0,0,0,0.2);">
+                                ${p.isDead ? 'ชุบ' : 'ฆ่า'}
+                            </button>
+                        </div>
+                        <div class="action-bar">
+                             <button class="act-btn" onclick="addStatus(${i}, 'ใบ้')">+ใบ้</button>
+                             <button class="act-btn" onclick="addStatus(${i}, 'สาป')">+สาป</button>
+                             <button class="act-btn" onclick="addStatus(${i}, 'คู่รัก')">+คู่รัก</button>
+                             <button class="act-btn" onclick="addStatus(${i}, 'อมตะ')">+อมตะ</button>
+                             <button class="act-btn" onclick="clearStatus(${i})">ล้าง</button>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        function toggleLife(i) { players[i].isDead = !players[i].isDead; renderMonitor(); }
+        function addStatus(i, txt) { if(!players[i].status.includes(txt)) players[i].status.push(txt); renderMonitor(); }
+        function clearStatus(i) { players[i].status = []; renderMonitor(); }
+        function updateNote(i, txt) { players[i].note = txt; }
+
+        function togglePhase() {
+            isNight = !isNight;
+            const body = document.body;
+            if (!isNight) {
+                body.classList.add('day-mode');
+                document.getElementById('phase-icon').innerText = "☀️";
+                document.getElementById('phase-title').innerText = `วันที่ ${nightCount}`;
+                document.getElementById('phase-sub').innerText = "ชาวบ้านตื่นนอน... จับผิดกันเถอะ";
+            } else {
+                nightCount++;
+                body.classList.remove('day-mode');
+                document.getElementById('phase-icon').innerText = "🌙";
+                document.getElementById('phase-title').innerText = `คืนที่ ${nightCount}`;
+                document.getElementById('phase-sub').innerText = "หมาป่าออกล่า...";
+            }
+        }
+
+        // --- FEATURES: CUSTOM ROLES & DRUNK ---
+        function openCustomModal() { document.getElementById('custom-modal').classList.remove('hidden'); }
+        function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+        function saveCustomRole() {
+            const name = document.getElementById('custom-name').value;
+            const desc = document.getElementById('custom-desc').value;
+            const team = document.getElementById('custom-team').value;
+            
+            if(!name) return alert("ใส่ชื่อบทบาทก่อน!");
+
+            let color = '#00E676';
+            if(team==='wolf') color='#FF3D5E';
+            if(team==='vampire') color='#9C27B0';
+            if(team==='neutral') color='#FFC107';
+
+            const newRole = {
+                id: 'custom_' + Date.now(),
+                cat: team,
+                name: name,
+                icon: '✨',
+                color: color,
+                desc: desc,
+                def: 1
+            };
+
+            let custom = JSON.parse(localStorage.getItem('ww_custom_roles')) || [];
+            custom.push(newRole);
+            localStorage.setItem('ww_custom_roles', JSON.stringify(custom));
+
+            closeModal('custom-modal');
+            loadRoles(); // Reload all
+            alert('บันทึกบทบาทเรียบร้อย!');
+        }
+
+        function deleteCustomRole(id) {
+            if(confirm('ลบบทบาทนี้ถาวร?')) {
+                let custom = JSON.parse(localStorage.getItem('ww_custom_roles')) || [];
+                custom = custom.filter(r => r.id !== id);
+                localStorage.setItem('ww_custom_roles', JSON.stringify(custom));
+                loadRoles();
+            }
+        }
+
+        function randomDrunkRole() {
+            // Random from ALL available roles in DB
+            const rand = roleDB[Math.floor(Math.random() * roleDB.length)];
+            alert(`🍺 บทบาทที่สุ่มได้คือ:\n\n${rand.icon} ${rand.name}\n\n(เก็บไว้บอกคนเมาคืนที่ 3)`);
+        }
+
+        // --- WIKI ---
+        function openWikiModal() {
+            renderWiki(roleDB);
+            document.getElementById('wiki-modal').classList.remove('hidden');
+        }
+
+        function searchWiki() {
+            const txt = document.getElementById('wiki-search').value.toLowerCase();
+            const filtered = roleDB.filter(r => r.name.toLowerCase().includes(txt));
+            renderWiki(filtered);
+        }
+
+        function renderWiki(roles) {
+            const div = document.getElementById('wiki-content');
+            div.innerHTML = roles.map(r => `
+                <div class="wiki-item">
+                    <div class="wiki-title" style="color:${r.color}">${r.icon} ${r.name}</div>
+                    <div class="wiki-desc">${r.desc}</div>
+                </div>
+            `).join('');
+        }
+        
+        function showWiki(id) {
+            const r = roleDB.find(x => x.id === id);
+            alert(`${r.name}\n\n${r.desc}`);
+        }
+
+    </script>
+</body>
+</html>

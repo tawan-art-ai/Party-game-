@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+    <title>Photo Mission 📸</title>
+    <link href="https://fonts.googleapis.com/css2?family=Black+Ops+One&family=Kanit:wght@300;600&display=swap" rel="stylesheet">
+    <style>
+        /* --- CSS เดิม --- */
+        :root { --bg-color: #050505; --card-bg: rgba(30, 30, 30, 0.8); --primary: #00E676; --danger: #FF1744; --neon-green: 0 0 10px rgba(0, 230, 118, 0.5), 0 0 20px rgba(0, 230, 118, 0.2); --neon-red: 0 0 10px rgba(255, 23, 68, 0.6), 0 0 30px rgba(255, 23, 68, 0.4); }
+        body { background: var(--bg-color); color: #fff; font-family: 'Kanit', sans-serif; margin: 0; min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding-top: 80px; box-sizing: border-box; overflow: hidden; transition: background 0.3s; }
+        .back-btn-fixed { position: fixed; top: 20px; left: 20px; z-index: 1000; text-decoration: none; color: rgba(255, 255, 255, 0.8); font-size: 24px; background: rgba(255, 255, 255, 0.1); width: 45px; height: 45px; border-radius: 50%; display: flex; align-items: center; justify-content: center; border: 1px solid rgba(255,255,255,0.2); backdrop-filter: blur(5px); transition: 0.2s; }
+        .back-btn-fixed:active { transform: scale(0.9); background: rgba(255,255,255,0.2); }
+        .mission-box { width: 90%; max-width: 500px; background: var(--card-bg); border: 1px solid rgba(255,255,255,0.1); border-radius: 20px; padding: 30px 20px; margin-bottom: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); backdrop-filter: blur(10px); text-align: center; position: relative; transition: 0.3s; }
+        .mission-box::before { content: ''; position: absolute; top: -1px; left: -1px; right: -1px; bottom: -1px; border-radius: 20px; padding: 1px; background: linear-gradient(45deg, transparent, var(--primary), transparent); -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0); -webkit-mask-composite: xor; mask-composite: exclude; opacity: 0.5; }
+        .mission-label { font-family: 'Black Ops One'; font-size: 18px; color: #aaa; letter-spacing: 2px; margin-bottom: 15px; text-transform: uppercase; }
+        .mission-text { font-size: 32px; font-weight: 600; color: #fff; line-height: 1.3; min-height: 80px; display: flex; align-items: center; justify-content: center; text-shadow: 0 0 10px rgba(255,255,255,0.3); }
+        .timer-display { font-family: 'Black Ops One', monospace; font-size: 100px; line-height: 1; color: #fff; margin: 20px 0 40px 0; text-shadow: 0 0 20px rgba(255,255,255,0.5); transition: 0.1s; }
+        .timer-display.panic { color: var(--danger); text-shadow: var(--neon-red); animation: shake 0.1s infinite; }
+        @keyframes shake { 0% { transform: translate(1px, 1px) rotate(0deg); } 50% { transform: translate(-1px, -1px) rotate(0deg); } 100% { transform: translate(1px, -1px) rotate(0deg); } }
+        .btn-start { background: var(--primary); color: #000; border: none; padding: 20px 60px; font-size: 24px; font-weight: 800; border-radius: 50px; cursor: pointer; box-shadow: var(--neon-green); font-family: 'Kanit', sans-serif; transition: transform 0.2s, box-shadow 0.2s; position: relative; overflow: hidden; }
+        .btn-start:active { transform: scale(0.95); }
+        .btn-start:disabled { background: #333; color: #555; box-shadow: none; cursor: not-allowed; }
+        .btn-start::after { content: ''; position: absolute; top: 0; left: -100%; width: 100%; height: 100%; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent); transition: 0.5s; }
+        .btn-start:hover::after { left: 100%; }
+        .time-up-bg { animation: bgFlash 0.2s infinite; }
+        @keyframes bgFlash { 0% { background: #5a0000; } 50% { background: #000; } 100% { background: #5a0000; } }
+        @media (max-width: 600px) { .mission-text { font-size: 26px; } .timer-display { font-size: 100px; } .btn-start { padding: 15px 40px; font-size: 20px; } }
+
+        /* --- CSS ใหม่: ปุ่มกติกา --- */
+        .help-btn {
+            position: fixed; top: 20px; right: 20px;
+            width: 45px; height: 45px;
+            background: rgba(255,255,255,0.1); border-radius: 50%;
+            color: white; display: flex; align-items: center; justify-content: center;
+            font-weight: bold; cursor: pointer; border: 1px solid rgba(255,255,255,0.3);
+            font-size: 24px; z-index: 1000; backdrop-filter: blur(5px);
+        }
+        #helpModal {
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.95); z-index: 2000;
+            justify-content: center; align-items: center; padding: 20px; box-sizing: border-box;
+        }
+        .modal-content {
+            background: #1E1E24; padding: 25px; border-radius: 20px;
+            max-width: 500px; width: 100%; text-align: left;
+            border: 1px solid var(--primary); box-shadow: 0 0 20px rgba(0,230,118,0.2);
+        }
+        .modal-content h2 { margin-top: 0; color: var(--primary); text-align: center; font-family: 'Black Ops One'; letter-spacing: 2px; }
+        .modal-content p, .modal-content li { color: #ddd; font-size: 16px; line-height: 1.6; }
+    </style>
+</head>
+<body>
+
+    <a href="index.html" class="back-btn-fixed">⬅</a>
+
+    <div class="help-btn" onclick="toggleHelp()">?</div>
+
+    <div id="helpModal" onclick="toggleHelp()">
+        <div class="modal-content" onclick="event.stopPropagation()">
+            <h2>MISSION BRIEF 📸</h2>
+            <p>ภารกิจล่าภาพถ่าย แข่งกับเวลา!</p>
+            <ul>
+                <li>กดปุ่ม <b>START GAME</b> เพื่อรับโจทย์</li>
+                <li>ระบบจะสุ่ม <b>"สิ่งที่ต้องถ่าย"</b> และ <b>"เวลา"</b> (7-15 วิ)</li>
+                <li>ทุกคนต้องรีบหยิบมือถือเปิดกล้อง แล้ววิ่งไปถ่ายรูปสิ่งนั้นให้ทัน!</li>
+                <li>ถ่ายเสร็จต้องรีบชูมือถือโชว์ให้เพื่อนดู</li>
+                <li>เมื่อเวลาหมด (เสียงสัญญาณดัง) ใครไม่มีรูป = <b>แพ้ (ดื่ม!) 💀</b></li>
+                <li>ใครรูปไม่ชัด หรือรูปมั่ว = <b>โดนปรับแพ้</b></li>
+            </ul>
+            <center>
+                <button class="btn-start" onclick="toggleHelp()" style="padding:10px 30px; font-size:18px; margin-top:10px;">รับทราบ!</button>
+            </center>
+        </div>
+    </div>
+
+    <div class="mission-box" id="missionBox">
+        <div class="mission-label">CURRENT TARGET</div>
+        <div class="mission-text" id="taskText">กดปุ่มเพื่อรับภารกิจ</div>
+    </div>
+
+    <div class="timer-display" id="timer">00.00</div>
+
+    <button class="btn-start" id="btnAction" onclick="startRound()">START GAME</button>
+
+    <script>
+        // ฟังก์ชันเปิดปิดวิธีเล่น (เพิ่มใหม่)
+        function toggleHelp() {
+            const modal = document.getElementById('helpModal');
+            modal.style.display = (modal.style.display === 'flex') ? 'none' : 'flex';
+        }
+
+        // --- Logic เกมเดิม ---
+        const tasks = ["แก้วที่มีเหล้าเต็มแก้ว", "ขวดเบียร์เปล่า", "ฝาขวดน้ำ/เบียร์", "น้ำแข็ง 1 ก้อน", "หลอดดูดน้ำ", "กับแกล้มชิ้นสุดท้าย", "ทิชชู่ที่ใช้แล้ว", "จาน/ชามเปล่า", "ซองขนม", "ช้อนส้อม", "กุญแจรถ/มอไซค์", "กระเป๋าตังค์", "เหรียญ 5 หรือ 10 บาท", "แบงค์ 20", "บัตรประชาชน", "หูฟัง", "สายชาร์จ", "Power Bank", "ลิปสติก", "ยาดม/ยาหม่อง", "นาฬิกาข้อมือ", "แหวน/สร้อย", "แว่นตา", "เข็มขัด", "รองเท้าข้างซ้าย", "ถุงเท้า", "หมวก", "หนังยางรัดผม", "ไฟแช็ก", "บุหรี่/พอต", "ฟันเพื่อน", "ลิ้นเพื่อน", "รูจมูกเพื่อน", "เล็บตีนเพื่อน", "ขนหน้าแข้ง", "หัวล้าน/เหม่ง", "พุงกะทิ", "รักแร้", "ไฝ/ขี้แมลงวัน", "รอยสัก", "นิ้วกลาง", "นิ้วก้อยเท้า", "ลูกกระเดือก", "รอยแผลเป็น", "ฟันหลอ/ฟันเก", "ถังขยะ", "ป้ายห้องน้ำ", "หลอดไฟ", "ปลั๊กไฟ", "ก๊อกน้ำ", "สายยาง/ท่อน้ำ", "ก้อนหิน", "ใบไม้แห้ง", "แมลง/สัตว์", "หมา/แมว (ถ้ามี)", "ล้อรถ", "ป้ายทะเบียนรถ", "เสาไฟฟ้า", "ฝาท่อ", "รองเท้าแตะ", "ของสีแดง", "ของสีเหลือง", "ของสีเขียว", "ของสีชมพู", "ของสีฟ้า", "ของสีม่วง", "ของสีส้ม", "ของลายสก๊อต", "ของลายดอก", "ของใสๆ (โปร่งแสง)", "เพื่อนทำหน้าเหวอ", "เพื่อนทำปากจู๋", "เพื่อนแลบลิ้น", "เพื่อนทำท่าหัวใจ", "เพื่อนชู 2 นิ้ว", "เพื่อนทำตาส่อน/ตาเหล่", "เพื่อนทำหน้าเซ็กซี่", "เพื่อนกำลังดื่ม", "เพื่อนกำลังแคะขี้มูก", "เพื่อนหลับตาปี๋", "รูปคู่กับคนแปลกหน้า", "รูปเซลฟี่มุมเสย (เหนียงออก)", "รูปถ่ายหน้าจอคนอื่น", "รูปสะท้อนในกระจก", "รูปเงาตัวเอง", "รูปพื้นรองเท้า", "รูปเพดาน", "รูปใต้โต๊ะ", "รูปในห้องน้ำ", "รูปแก้วที่ซ้อนกัน 3 ใบ", "เหรียญบาท", "บิลค่าอาหาร/ใบเสร็จ", "บัตรเครดิต/ATM", "รูปแฟนเพื่อน (ในมือถือ)", "รูปดาราที่ชอบ", "โลโก้ 7-Eleven", "โลโก้เบียร์/เหล้า", "QR Code", "บาร์โค้ด", "ป้ายจราจร"];
+        let interval;
+        let isRunning = false;
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        function beep(freq = 440, duration = 100, type = 'sine') {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+            gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start();
+            osc.stop(audioCtx.currentTime + (duration / 1000));
+        }
+        function startRound() {
+            if (isRunning) return;
+            isRunning = true;
+            const btn = document.getElementById('btnAction');
+            const taskText = document.getElementById('taskText');
+            const timerDisplay = document.getElementById('timer');
+            const box = document.getElementById('missionBox');
+            document.body.className = "";
+            document.body.style.background = "#050505";
+            btn.disabled = true;
+            btn.innerText = "SEARCHING...";
+            timerDisplay.classList.remove('panic');
+            box.style.borderColor = "rgba(255,255,255,0.1)";
+            let task = tasks[Math.floor(Math.random() * tasks.length)];
+            taskText.innerText = task;
+            let timeLeft = (Math.random() * 8) + 7;
+            interval = setInterval(() => {
+                timeLeft -= 0.01;
+                timerDisplay.innerText = timeLeft.toFixed(2);
+                if (timeLeft <= 3.0 && timeLeft > 0) {
+                    timerDisplay.classList.add('panic');
+                    box.style.borderColor = "#FF1744";
+                    if (Math.floor(timeLeft) < Math.floor(timeLeft + 0.01)) { beep(800, 100, 'square'); }
+                }
+                if (timeLeft <= 0) { gameOver(); }
+            }, 10);
+        }
+        function gameOver() {
+            clearInterval(interval);
+            isRunning = false;
+            const timerDisplay = document.getElementById('timer');
+            const btn = document.getElementById('btnAction');
+            const taskText = document.getElementById('taskText');
+            timerDisplay.innerText = "0.00";
+            timerDisplay.classList.remove('panic');
+            document.body.classList.add('time-up-bg');
+            beep(200, 500, 'sawtooth');
+            taskText.innerHTML = "<span style='color:#FF1744'>หมดเวลา!!!</span><br>ใครไม่มีรูป = ดื่ม!";
+            setTimeout(() => {
+                document.body.classList.remove('time-up-bg');
+                document.body.style.background = "#3a0000";
+                btn.disabled = false;
+                btn.innerText = "เริ่มรอบต่อไป 🔄";
+            }, 1000);
+        }
+    </script>
+</body>
+</html>

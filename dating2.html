@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>ใครกันนะ? 👉</title>
+    <style>
+        body { background: #4A148C; color: #fff; font-family: 'Kanit', sans-serif; text-align: center; padding: 20px; }
+        .card { background: white; color: #333; padding: 40px 20px; border-radius: 20px; box-shadow: 0 10px 0 #333; margin-top: 50px; min-height: 200px; display: flex; align-items: center; justify-content: center; flex-direction: column; }
+        h1 { font-size: 40px; margin: 0; color: #7B1FA2; }
+        p { font-size: 24px; font-weight: bold; line-height: 1.5; }
+        .btn { background: #FFD700; color: #333; border: none; padding: 15px 40px; font-size: 20px; border-radius: 50px; margin-top: 30px; font-weight: bold; cursor: pointer; box-shadow: 0 5px 0 #C49000; }
+        .btn:active { transform: translateY(5px); box-shadow: none; }
+        .category { font-size: 14px; color: #888; text-transform: uppercase; margin-bottom: 10px; display: block; }
+    </style>
+</head>
+<body>
+
+    <div style="text-align: left;"><a href="menu.html" style="color:white; text-decoration:none;">⬅ กลับ</a></div>
+
+    <div class="card">
+        <span id="cat-display" class="category">หมวดทั่วไป</span>
+        <p id="question-display">พร้อมแล้วกดปุ่มเริ่มเลย!</p>
+    </div>
+
+    <button class="btn" onclick="nextQuestion()">คำถามต่อไป 👉</button>
+
+    <div style="margin-top: 30px; color: #D1C4E9; font-size: 14px;">
+        กติกา: อ่านโจทย์ -> นับ 1..2..3 -> ชี้หน้าคนที่ตรงกับโจทย์<br>ใครโดนชี้เยอะสุด = ดื่ม! 🍺
+    </div>
+
+    <script>
+        const questions = [
+            { q: "ใครหน้าตาดีที่สุดในวง?", c: "มั่นหน้า" },
+            { q: "ใครน่าจะเคยมี Sex ในที่สาธารณะ?", c: "18+" },
+            { q: "ใครขี้งกที่สุด?", c: "นิสัย" },
+            { q: "ใครน่าจะตายก่อนเพื่อนในหนังซอมบี้?", c: "เอาฮา" },
+            { q: "ใครดูเสพติด Sex มากที่สุด?", c: "18+" },
+            { q: "ถ้าติดเกาะ ใครน่าจะถูกกินคนแรก?", c: "เอาฮา" },
+            { q: "ใครเปลี่ยนแฟนบ่อยที่สุด?", c: "ความรัก" },
+            { q: "ใครโกหกเก่งที่สุด?", c: "นิสัย" },
+            { q: "ใครน่าจะมีคลิปหลุด?", c: "18+" },
+            { q: "ใครน่าจะรวยที่สุดในอนาคต?", c: "มูเตลู" },
+            { q: "ใครน่าจะเคย One Night Stand บ่อยที่สุด?", c: "18+" },
+    { q: "ใครดูหื่นกามที่สุดในวง?", c: "18+" },
+    { q: "ใครน่าจะ 'เสร็จไว' ที่สุด?", c: "18+" },
+    { q: "ใครน่าจะชอบความรุนแรงเรื่องบนเตียง (BDSM)?", c: "18+" },
+    { q: "ใครน่าจะเคยเป็นมือที่สาม?", c: "ความรัก" },
+    { q: "ใครน่าจะกลับไปคบกับแฟนเก่า?", c: "เจ็บไม่จำ" },
+    { q: "ถ้าติดคุก ใครจะเป็นคนแรกที่ทำสบู่ตก?", c: "เอาฮา" },
+    { q: "ใครน่าจะเมาแล้วเรื้อนที่สุด?", c: "ขี้เมา" },
+    { q: "ใครน่าจะยืมเงินเพื่อนแล้วไม่คืน?", c: "นิสัย" },
+    { q: "ใครแต่งตัวโป๊ที่สุดในวันนี้?", c: "แฟชั่น" },
+    { q: "ใครน่าจะซกมกที่สุด (ไม่อาบน้ำ)?", c: "สุขอนามัย" },
+    { q: "ใครน่าจะแอบชอบเพื่อนในวง?", c: "ความลับ" },
+    { q: "ใครน่าจะรวยที่สุดในอีก 10 ปี?", c: "อนาคต" },
+    { q: "ใครน่าจะมีคลิปหลุดในเน็ต?", c: "เสี่ยงคุก" }
+
+        ];
+
+        function nextQuestion() {
+            const random = questions[Math.floor(Math.random() * questions.length)];
+            document.getElementById('question-display').innerText = random.q;
+            document.getElementById('cat-display').innerText = "หมวด: " + random.c;
+            
+            // เปลี่ยนสีพื้นหลังเล็กน้อยเพื่อความสดใหม่
+            const colors = ['#4A148C', '#880E4F', '#1A237E', '#004D40'];
+            document.body.style.background = colors[Math.floor(Math.random() * colors.length)];
+        }
+    </script>
+</body>
+</html>

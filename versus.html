@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+    <title>Neon Tap War 🥊</title>
+    <link href="https://fonts.googleapis.com/css2?family=Black+Ops+One&family=Kanit:wght@800&display=swap" rel="stylesheet">
+    <style>
+        body { 
+            margin: 0; padding: 0; overflow: hidden; 
+            font-family: 'Kanit', sans-serif; 
+            background: #000;
+            touch-action: none; /* ห้ามซูม/เลื่อน */
+            user-select: none;
+            height: 100vh; width: 100vw;
+        }
+
+        /* --- LAYOUT --- */
+        .arena {
+            display: flex; flex-direction: column; height: 100%; width: 100%;
+            position: relative;
+        }
+
+        .player-zone {
+            flex: 1; /* เริ่มต้นแบ่งครึ่ง 50/50 */
+            width: 100%;
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            overflow: hidden;
+            transition: height 0.05s linear; /* Animation การดันเลน */
+        }
+
+        /* --- PLAYER 1 (บน - สีแดง/ชมพู) --- */
+        #p1 {
+            background: radial-gradient(circle, #ff0055 0%, #59001e 100%);
+            transform: rotate(180deg); /* กลับหัวให้เพื่อน */
+            border-bottom: 4px solid #fff;
+            box-shadow: 0 0 50px rgba(255, 0, 85, 0.5);
+        }
+
+        /* --- PLAYER 2 (ล่าง - สีฟ้า/เขียว) --- */
+        #p2 {
+            background: radial-gradient(circle, #00e5ff 0%, #004d55 100%);
+            border-top: 4px solid #fff;
+            box-shadow: 0 0 50px rgba(0, 229, 255, 0.5);
+        }
+
+        /* --- TEXT & UI --- */
+        .tap-text {
+            font-family: 'Black Ops One', cursive;
+            font-size: 80px;
+            color: rgba(255,255,255,0.2);
+            pointer-events: none;
+            transition: 0.1s;
+        }
+        
+        .active-tap { transform: scale(1.2); color: rgba(255,255,255,0.8); }
+
+        /* --- RAGE BAR (หลอดพลัง) --- */
+        .rage-container {
+            width: 60%; height: 10px; background: rgba(0,0,0,0.5);
+            border-radius: 10px; margin-top: 20px; overflow: hidden;
+            border: 2px solid rgba(255,255,255,0.3);
+            pointer-events: none;
+        }
+        .rage-fill {
+            height: 100%; width: 0%;
+            transition: width 0.1s linear;
+        }
+        #p1 .rage-fill { background: #FFD740; box-shadow: 0 0 10px #FFD740; }
+        #p2 .rage-fill { background: #FFD740; box-shadow: 0 0 10px #FFD740; }
+
+        /* RAGE MODE EFFECT */
+        .rage-mode { animation: shake 0.5s infinite; filter: brightness(1.3); }
+        .rage-text { 
+            position: absolute; font-size: 40px; color: #FFD740; 
+            font-weight: 900; text-shadow: 0 0 20px red; display: none; 
+            pointer-events: none;
+        }
+
+        @keyframes shake {
+            0% { transform: rotate(180deg) translate(2px, 2px); } /* สำหรับ P1 */
+            50% { transform: rotate(180deg) translate(-2px, -2px); }
+            100% { transform: rotate(180deg) translate(2px, -2px); }
+        }
+        /* P2 ไม่ต้องหมุน */
+        #p2.rage-mode { animation: shakeP2 0.5s infinite; }
+        @keyframes shakeP2 {
+            0% { transform: translate(2px, 2px); }
+            50% { transform: translate(-2px, -2px); }
+            100% { transform: translate(2px, -2px); }
+        }
+
+        /* --- READY & OVERLAY --- */
+        #overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.85); backdrop-filter: blur(5px);
+            z-index: 100; display: flex; flex-direction: column;
+            justify-content: center; align-items: center;
+        }
+        
+        .ready-btn {
+            padding: 30px 60px; font-size: 24px; font-weight: bold;
+            border: none; border-radius: 50px; color: white;
+            text-transform: uppercase; cursor: pointer;
+            box-shadow: 0 0 30px rgba(255,255,255,0.2);
+            transition: 0.3s;
+        }
+        .ready-btn.p1 { background: #ff0055; transform: rotate(180deg); margin-bottom: 50px; }
+        .ready-btn.p2 { background: #00e5ff; margin-top: 50px; }
+        
+        .ready-btn.active { background: #00E676; box-shadow: 0 0 40px #00E676; transform: scale(1.1); }
+        .ready-btn.p1.active { transform: rotate(180deg) scale(1.1); }
+
+        .countdown { font-size: 150px; font-weight: 900; color: #fff; text-shadow: 0 0 50px white; display: none; }
+
+        /* --- WIN SCREEN --- */
+        #win-screen {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            display: none; justify-content: center; align-items: center; flex-direction: column;
+            z-index: 200; color: white; text-align: center;
+        }
+        .win-title { font-size: 60px; font-weight: 900; text-shadow: 0 5px 0 rgba(0,0,0,0.5); margin: 0; }
+        .win-btn { 
+            padding: 15px 40px; margin-top: 20px; font-size: 20px; 
+            border: none; border-radius: 30px; background: white; color: black; font-weight: bold; cursor: pointer;
+        }
+        
+        .back-btn {
+            position: absolute; top: 20px; left: 20px; z-index: 300;
+            color: rgba(255,255,255,0.5); text-decoration: none; font-size: 24px;
+        }
+
+    </style>
+</head>
+<body>
+
+    <a href="index.html" class="back-btn">⬅</a>
+
+    <div class="arena">
+        <div id="p1" class="player-zone" onpointerdown="handleTap(1)">
+            <div class="rage-text" id="rageText1">RAGE!!!</div>
+            <div class="tap-text" id="text1">TAP!</div>
+            <div class="rage-container"><div class="rage-fill" id="rageBar1"></div></div>
+        </div>
+        
+        <div id="p2" class="player-zone" onpointerdown="handleTap(2)">
+            <div class="rage-text" id="rageText2">RAGE!!!</div>
+            <div class="tap-text" id="text2">TAP!</div>
+            <div class="rage-container"><div class="rage-fill" id="rageBar2"></div></div>
+        </div>
+    </div>
+
+    <div id="overlay">
+        <div id="readyArea" style="display:flex; flex-direction:column; align-items:center;">
+            <button class="ready-btn p1" id="btnR1" onclick="toggleReady(1)">P1 READY</button>
+            <div style="color:white; font-size:20px; opacity:0.5;">VS</div>
+            <button class="ready-btn p2" id="btnR2" onclick="toggleReady(2)">P2 READY</button>
+        </div>
+        <div id="countdown" class="countdown">3</div>
+    </div>
+
+    <div id="win-screen">
+        <div class="win-title" id="winTitle">RED WINS!</div>
+        <button class="win-btn" onclick="location.reload()">REMATCH</button>
+    </div>
+
+    <script>
+        let gameState = "LOBBY"; // LOBBY, COUNTDOWN, PLAYING, END
+        let p1Ready = false;
+        let p2Ready = false;
+        let score = 50; // 50% = Center
+        
+        // Rage System
+        let rage1 = 0;
+        let rage2 = 0;
+        let p1Power = 1;
+        let p2Power = 1;
+        const RAGE_MAX = 20; // Tap 20 times fast to trigger
+        const RAGE_DURATION = 3000; // 3 Seconds
+
+        function toggleReady(player) {
+            if (player === 1) {
+                p1Ready = !p1Ready;
+                document.getElementById('btnR1').classList.toggle('active');
+                document.getElementById('btnR1').innerText = p1Ready ? "READY!" : "P1 READY";
+            } else {
+                p2Ready = !p2Ready;
+                document.getElementById('btnR2').classList.toggle('active');
+                document.getElementById('btnR2').innerText = p2Ready ? "READY!" : "P2 READY";
+            }
+
+            if (p1Ready && p2Ready) {
+                startCountdown();
+            }
+        }
+
+        function startCountdown() {
+            gameState = "COUNTDOWN";
+            document.getElementById('readyArea').style.display = 'none';
+            const countEl = document.getElementById('countdown');
+            countEl.style.display = 'block';
+
+            let count = 3;
+            countEl.innerText = count;
+
+            let interval = setInterval(() => {
+                count--;
+                if (count > 0) {
+                    countEl.innerText = count;
+                } else if (count === 0) {
+                    countEl.innerText = "FIGHT!";
+                    countEl.style.color = "#FFD740";
+                } else {
+                    clearInterval(interval);
+                    document.getElementById('overlay').style.display = 'none';
+                    gameState = "PLAYING";
+                }
+            }, 800);
+        }
+
+        function handleTap(player) {
+            if (gameState !== "PLAYING") return;
+
+            // Visual Effect
+            const textEl = document.getElementById(`text${player}`);
+            textEl.classList.add('active-tap');
+            setTimeout(() => textEl.classList.remove('active-tap'), 50);
+
+            // Logic
+            if (player === 1) {
+                score -= (2 * p1Power); // Red push down
+                updateRage(1);
+            } else {
+                score += (2 * p2Power); // Blue push up
+                updateRage(2);
+            }
+
+            // Update UI
+            updateScreen();
+
+            // Check Win
+            if (score <= 0) endGame(1); // Red Wins (0%)
+            if (score >= 100) endGame(2); // Blue Wins (100%)
+        }
+
+        function updateRage(player) {
+            // Increase Rage
+            if (player === 1) {
+                if (p1Power === 1) { // Only charge if not active
+                    rage1++;
+                    document.getElementById('rageBar1').style.width = (rage1 / RAGE_MAX * 100) + "%";
+                    if (rage1 >= RAGE_MAX) activateRage(1);
+                }
+            } else {
+                if (p2Power === 1) {
+                    rage2++;
+                    document.getElementById('rageBar2').style.width = (rage2 / RAGE_MAX * 100) + "%";
+                    if (rage2 >= RAGE_MAX) activateRage(2);
+                }
+            }
+        }
+
+        function activateRage(player) {
+            if (player === 1) {
+                p1Power = 2.5; // x2.5 Power!
+                document.getElementById('p1').classList.add('rage-mode');
+                document.getElementById('rageText1').style.display = 'block';
+                document.getElementById('rageBar1').style.background = "#fff"; // Flash white
+                
+                setTimeout(() => {
+                    p1Power = 1;
+                    rage1 = 0;
+                    document.getElementById('p1').classList.remove('rage-mode');
+                    document.getElementById('rageText1').style.display = 'none';
+                    document.getElementById('rageBar1').style.width = "0%";
+                    document.getElementById('rageBar1').style.background = "#FFD740";
+                }, RAGE_DURATION);
+            } else {
+                p2Power = 2.5;
+                document.getElementById('p2').classList.add('rage-mode');
+                document.getElementById('rageText2').style.display = 'block';
+                document.getElementById('rageBar2').style.background = "#fff";
+
+                setTimeout(() => {
+                    p2Power = 1;
+                    rage2 = 0;
+                    document.getElementById('p2').classList.remove('rage-mode');
+                    document.getElementById('rageText2').style.display = 'none';
+                    document.getElementById('rageBar2').style.width = "0%";
+                    document.getElementById('rageBar2').style.background = "#FFD740";
+                }, RAGE_DURATION);
+            }
+        }
+
+        function updateScreen() {
+            document.getElementById('p2').style.height = score + '%';
+            document.getElementById('p1').style.height = (100 - score) + '%';
+        }
+
+        function endGame(winner) {
+            gameState = "END";
+            const winScreen = document.getElementById('win-screen');
+            const winTitle = document.getElementById('winTitle');
+
+            winScreen.style.display = 'flex';
+            
+            if (winner === 1) {
+                winScreen.style.background = "rgba(255, 0, 85, 0.9)";
+                winTitle.innerText = "RED WINS!";
+            } else {
+                winScreen.style.background = "rgba(0, 229, 255, 0.9)";
+                winTitle.innerText = "BLUE WINS!";
+            }
+        }
+
+        // Prevent zooming and context menu
+        document.addEventListener('contextmenu', event => event.preventDefault());
+        document.addEventListener('gesturestart', function(e) { e.preventDefault(); });
+        
+    </script>
+</body>
+</html>
